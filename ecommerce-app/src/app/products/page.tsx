@@ -1,5 +1,6 @@
 import { products } from "@/lib/data/products";
 import Link from "next/link";
+// import AddToCartButton from "@/components/AddToCartButton";
 
 export default function ProductsPage() {
   return (

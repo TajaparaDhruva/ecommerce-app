@@ -74,9 +74,12 @@ export default function Home() {
             <button className="rounded-full border px-4 py-2 text-sm hover:bg-gray-50">
               ♡ Wishlist
             </button>
-            <button className="rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600">
-              🛒 Cart
-            </button>
+            <a
+  href="/cart"
+  className="rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+>
+  🛒 Cart
+</a>
           </div>
 
         </div>
