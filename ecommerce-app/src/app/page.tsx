@@ -264,8 +264,8 @@ export default function Home() {
             <h3 className="font-bold">Quick Links</h3>
             <div className="mt-4 flex flex-col gap-3 text-sm text-gray-400">
               <a href="#" className="hover:text-orange-500">Home</a>
-              <a href="#categories" className="hover:text-orange-500">Categories</a>
-              <a href="#products" className="hover:text-orange-500">Products</a>
+              <a href="/categories" className="hover:text-orange-500">Categories</a>
+              <a href="/products" className="hover:text-orange-500">Products</a>
             </div>
           </div>
 
