@@ -1,34 +1,25 @@
-
 import { products } from "@/lib/data/products";
+import Link from "next/link";
 
 export default function ProductsPage() {
   return (
     <main className="min-h-screen bg-gray-50">
 
-      {/* Header */}
       <section className="bg-white px-6 py-12">
         <div className="mx-auto max-w-7xl">
-          <p className="font-semibold text-orange-500">
-            OUR COLLECTION
-          </p>
+          <p className="font-semibold text-orange-500">OUR COLLECTION</p>
 
-          <h1 className="mt-3 text-4xl font-extrabold">
-            All Products
-          </h1>
+          <h1 className="mt-3 text-4xl font-extrabold">All Products</h1>
 
           <p className="mt-3 text-gray-500">
             Explore our collection and find something you love.
           </p>
 
-          <p className="mt-5 text-sm text-gray-500">
-            Home / Products
-          </p>
+          <p className="mt-5 text-sm text-gray-500">Home / Products</p>
         </div>
       </section>
 
-      {/* Products */}
       <section className="mx-auto max-w-7xl px-6 py-12">
-
         <div className="mb-8 flex items-center justify-between">
           <h2 className="text-xl font-bold">
             Showing {products.length} Products
@@ -40,14 +31,12 @@ export default function ProductsPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-
           {products.map((product) => (
             <div
               key={product.id}
               className="group overflow-hidden rounded-2xl border border-gray-100 bg-white transition hover:-translate-y-1 hover:shadow-xl"
             >
 
-              {/* Product Image Placeholder */}
               <div
                 className={`relative flex h-56 items-center justify-center ${product.color}`}
               >
@@ -60,16 +49,12 @@ export default function ProductsPage() {
                 </span>
               </div>
 
-              {/* Product Details */}
               <div className="p-5">
-
                 <p className="text-xs font-medium text-gray-400">
                   {product.category}
                 </p>
 
-                <h3 className="mt-2 text-lg font-bold">
-                  {product.name}
-                </h3>
+                <h3 className="mt-2 text-lg font-bold">{product.name}</h3>
 
                 <p className="mt-2 text-sm text-gray-500">
                   {product.description}
@@ -89,17 +74,17 @@ export default function ProductsPage() {
                   </span>
                 </div>
 
-                <button className="mt-5 w-full rounded-xl bg-gray-900 py-3 text-sm font-semibold text-white transition hover:bg-orange-500">
+                <Link
+                  href={`/products/${product.id}`}
+                  className="mt-5 block w-full rounded-xl bg-gray-900 py-3 text-center text-sm font-semibold text-white transition hover:bg-orange-500"
+                >
                   View Product
-                </button>
-
+                </Link>
               </div>
             </div>
           ))}
-
         </div>
       </section>
-
     </main>
   );
 }
