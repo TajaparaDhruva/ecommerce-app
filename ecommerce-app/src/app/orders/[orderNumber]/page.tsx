@@ -4,6 +4,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
 import { useCartStore } from "@/store/cartStore";
 
 type OrderItem = {
@@ -46,6 +48,7 @@ export default function OrderDetailsPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
+  const [invoiceLoading, setInvoiceLoading] = useState(false);
 
   useEffect(() => {
     if (!cartId || !params.orderNumber) {
@@ -80,6 +83,189 @@ export default function OrderDetailsPage() {
 
     fetchOrder();
   }, [cartId, params.orderNumber]);
+
+  const handleDownloadInvoice = () => {
+    if (!order) return;
+
+    try {
+      setInvoiceLoading(true);
+
+      const doc = new jsPDF();
+      const formattedDate = new Date(order.createdAt).toLocaleDateString(
+        "en-IN"
+      );
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(24);
+      doc.text("ShopEase", 14, 20);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.text("Your Everyday Shopping Destination", 14, 27);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(19);
+      doc.text("INVOICE", 196, 20, { align: "right" });
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.text(`Invoice No: ${order.orderNumber}`, 196, 28, {
+        align: "right",
+      });
+      doc.text(`Order Date: ${formattedDate}`, 196, 34, {
+        align: "right",
+      });
+      doc.text(`Order Status: ${order.orderStatus}`, 196, 40, {
+        align: "right",
+      });
+
+      doc.setDrawColor(220, 220, 220);
+      doc.line(14, 46, 196, 46);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.text("BILL TO", 14, 57);
+      doc.text("SHIPPING ADDRESS", 110, 57);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+
+      doc.text(order.customer.name, 14, 65);
+      doc.text(order.customer.email, 14, 72);
+      doc.text(order.customer.phone, 14, 79);
+
+      const addressLines = doc.splitTextToSize(
+        `${order.shippingAddress.address}, ${order.shippingAddress.city}, ${order.shippingAddress.state} - ${order.shippingAddress.pincode}`,
+        80
+      );
+
+      doc.text(order.customer.name, 110, 65);
+      doc.text(addressLines, 110, 72);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.text("ORDER ITEMS", 14, 94);
+
+      autoTable(doc, {
+        startY: 100,
+        head: [["Product", "Unit Price", "Quantity", "Total"]],
+        body: order.items.map((item) => [
+          item.name,
+          `Rs. ${item.price.toLocaleString("en-IN")}`,
+          String(item.quantity),
+          `Rs. ${(item.price * item.quantity).toLocaleString("en-IN")}`,
+        ]),
+        theme: "grid",
+        headStyles: {
+          fillColor: [249, 115, 22],
+          textColor: 255,
+          fontStyle: "bold",
+        },
+        styles: {
+          font: "helvetica",
+          fontSize: 9,
+          cellPadding: 4,
+        },
+        columnStyles: {
+          0: { cellWidth: 85 },
+          1: { cellWidth: 32 },
+          2: { cellWidth: 25, halign: "center" },
+          3: { cellWidth: 40, halign: "right" },
+        },
+      });
+
+      const finalY =
+        (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable
+          .finalY;
+
+      autoTable(doc, {
+        startY: finalY + 10,
+        margin: { left: 105, right: 14 },
+        body: [
+          ["Subtotal", `Rs. ${order.subtotal.toLocaleString("en-IN")}`],
+          [
+            "Shipping",
+            order.shippingCharge === 0
+              ? "Free"
+              : `Rs. ${order.shippingCharge.toLocaleString("en-IN")}`,
+          ],
+          [
+            "Total Amount",
+            `Rs. ${order.totalAmount.toLocaleString("en-IN")}`,
+          ],
+        ],
+        theme: "plain",
+        styles: {
+          font: "helvetica",
+          fontSize: 10,
+          cellPadding: 4,
+        },
+        columnStyles: {
+          0: { fontStyle: "bold" },
+          1: { halign: "right" },
+        },
+        didParseCell(data) {
+          if (data.row.index === 2) {
+            data.cell.styles.fontStyle = "bold";
+            data.cell.styles.fontSize = 12;
+          }
+        },
+      });
+
+      const summaryFinalY =
+        (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable
+          .finalY;
+
+      const paymentY = summaryFinalY + 15;
+
+      if (paymentY > 260) {
+        doc.addPage();
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.text("PAYMENT INFORMATION", 14, 20);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        doc.text(`Payment Method: ${order.paymentMethod}`, 14, 28);
+        doc.text(`Payment Status: ${order.paymentStatus}`, 14, 35);
+        doc.text("Thank you for shopping with ShopEase!", 14, 55);
+      } else {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.text("PAYMENT INFORMATION", 14, paymentY);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        doc.text(
+          `Payment Method: ${order.paymentMethod}`,
+          14,
+          paymentY + 8
+        );
+        doc.text(
+          `Payment Status: ${order.paymentStatus}`,
+          14,
+          paymentY + 15
+        );
+
+        doc.setFont("helvetica", "italic");
+        doc.text(
+          "Thank you for shopping with ShopEase!",
+          14,
+          paymentY + 30
+        );
+      }
+
+      const safeOrderNumber = order.orderNumber.replace(
+        /[^a-zA-Z0-9-_]/g,
+        "-"
+      );
+
+      doc.save(`ShopEase-Invoice-${safeOrderNumber}.pdf`);
+    } catch {
+      window.alert("Unable to generate invoice. Please try again.");
+    } finally {
+      setInvoiceLoading(false);
+    }
+  };
 
   const handleOrderAction = async (action: "cancel" | "return") => {
     if (!cartId || !order) return;
@@ -183,6 +369,16 @@ export default function OrderDetailsPage() {
           <span className="w-fit rounded-full bg-orange-50 px-5 py-2 text-sm font-bold text-orange-700">
             {order.orderStatus}
           </span>
+        </div>
+
+        <div className="mt-6 flex flex-wrap gap-3">
+          <button
+            onClick={handleDownloadInvoice}
+            disabled={invoiceLoading}
+            className="rounded-xl bg-gray-900 px-6 py-3 font-bold text-white transition hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {invoiceLoading ? "Generating Invoice..." : "↓ Download PDF Invoice"}
+          </button>
         </div>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
