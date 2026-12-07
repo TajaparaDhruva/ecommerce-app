@@ -1,9 +1,9 @@
-
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
-import { redirect } from "next/navigation";
 
-export default async function AdminLayout({
+async function AdminAuthGuard({
   children,
 }: {
   children: React.ReactNode;
@@ -19,4 +19,24 @@ export default async function AdminLayout({
   }
 
   return <>{children}</>;
+}
+
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-gray-50">
+          <p className="text-sm font-medium text-gray-500">
+            Checking admin access...
+          </p>
+        </div>
+      }
+    >
+      <AdminAuthGuard>{children}</AdminAuthGuard>
+    </Suspense>
+  );
 }
