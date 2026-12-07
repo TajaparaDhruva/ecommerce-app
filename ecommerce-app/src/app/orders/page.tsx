@@ -69,7 +69,9 @@ export default function OrdersPage() {
   if (loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-gray-50">
-        <p className="font-semibold text-gray-600">Loading your orders...</p>
+        <p className="font-semibold text-gray-600">
+          Loading your orders...
+        </p>
       </main>
     );
   }
@@ -145,6 +147,13 @@ export default function OrdersPage() {
                       year: "numeric",
                     })}
                   </p>
+
+                  <Link
+                    href={`/orders/${encodeURIComponent(order.orderNumber)}`}
+                    className="mt-3 inline-block text-sm font-bold text-orange-500 hover:text-orange-600 hover:underline"
+                  >
+                    View Order Details →
+                  </Link>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
@@ -182,14 +191,12 @@ export default function OrdersPage() {
               </div>
 
               <div className="flex flex-col gap-2 border-t border-gray-100 bg-gray-50 p-6 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-sm text-gray-500">
-                    Payment Status:{" "}
-                    <span className="font-semibold text-gray-800">
-                      {order.paymentStatus}
-                    </span>
-                  </p>
-                </div>
+                <p className="text-sm text-gray-500">
+                  Payment Status:{" "}
+                  <span className="font-semibold text-gray-800">
+                    {order.paymentStatus}
+                  </span>
+                </p>
 
                 <p className="text-lg font-extrabold text-gray-900">
                   Total: ₹{order.totalAmount.toLocaleString("en-IN")}

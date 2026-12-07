@@ -1,0 +1,285 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useCartStore } from "@/store/cartStore";
+
+type OrderItem = {
+  name: string;
+  price: number;
+  quantity: number;
+};
+
+type CustomerOrder = {
+  orderNumber: string;
+  customer: {
+    name: string;
+    email: string;
+    phone: string;
+  };
+  shippingAddress: {
+    address: string;
+    city: string;
+    state: string;
+    pincode: string;
+  };
+  items: OrderItem[];
+  subtotal: number;
+  shippingCharge: number;
+  totalAmount: number;
+  paymentMethod: string;
+  paymentStatus: string;
+  orderStatus: string;
+  createdAt: string;
+};
+
+export default function OrderDetailsPage() {
+  const params = useParams<{ orderNumber: string }>();
+  const cartId = useCartStore((state) => state.cartId);
+
+  const [order, setOrder] = useState<CustomerOrder | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!cartId || !params.orderNumber) {
+      setLoading(false);
+      return;
+    }
+
+    const fetchOrder = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await fetch(
+          `/api/orders/${encodeURIComponent(params.orderNumber)}?cartId=${encodeURIComponent(cartId)}`
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Unable to fetch order.");
+        }
+
+        setOrder(data.order);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Something went wrong."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOrder();
+  }, [cartId, params.orderNumber]);
+
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-gray-50">
+        <p className="font-semibold text-gray-600">
+          Loading order details...
+        </p>
+      </main>
+    );
+  }
+
+  if (error || !order) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4">
+        <div className="rounded-2xl bg-white p-10 text-center shadow-sm">
+          <p className="text-5xl">📦</p>
+          <h1 className="mt-5 text-2xl font-bold text-gray-900">
+            Order Not Found
+          </h1>
+          <p className="mt-2 text-gray-500">
+            {error || "This order could not be found."}
+          </p>
+          <Link
+            href="/orders"
+            className="mt-6 inline-block rounded-xl bg-orange-500 px-6 py-3 font-bold text-white hover:bg-orange-600"
+          >
+            Back to My Orders
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-[#f8f9fc] px-4 py-12 sm:px-6">
+      <div className="mx-auto max-w-5xl">
+        <Link
+          href="/orders"
+          className="text-sm font-semibold text-gray-500 hover:text-orange-500"
+        >
+          ← Back to My Orders
+        </Link>
+
+        <div className="mt-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h1 className="text-3xl font-extrabold text-gray-900">
+              Order Details
+            </h1>
+            <p className="mt-2 break-all text-sm text-gray-500">
+              Order #{order.orderNumber}
+            </p>
+          </div>
+
+          <span className="w-fit rounded-full bg-orange-50 px-5 py-2 text-sm font-bold text-orange-700">
+            {order.orderStatus}
+          </span>
+        </div>
+
+        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+            <h2 className="text-xl font-bold text-gray-900">
+              Customer Information
+            </h2>
+
+            <div className="mt-5 space-y-4">
+              <div>
+                <p className="text-sm text-gray-500">Full Name</p>
+                <p className="mt-1 font-semibold text-gray-900">
+                  {order.customer.name}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Email</p>
+                <p className="mt-1 break-all font-semibold text-gray-900">
+                  {order.customer.email}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Phone</p>
+                <p className="mt-1 font-semibold text-gray-900">
+                  {order.customer.phone}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+            <h2 className="text-xl font-bold text-gray-900">
+              Shipping Address
+            </h2>
+
+            <div className="mt-5 space-y-2 text-gray-700">
+              <p className="font-semibold">{order.customer.name}</p>
+              <p>{order.shippingAddress.address}</p>
+              <p>
+                {order.shippingAddress.city},{" "}
+                {order.shippingAddress.state}
+              </p>
+              <p>PIN: {order.shippingAddress.pincode}</p>
+            </div>
+          </section>
+        </div>
+
+        <section className="mt-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-bold text-gray-900">
+            Ordered Products
+          </h2>
+
+          <div className="mt-6 divide-y divide-gray-100">
+            {order.items.map((item, index) => (
+              <div
+                key={`${order.orderNumber}-${index}`}
+                className="flex flex-col justify-between gap-3 py-5 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <p className="font-bold text-gray-900">{item.name}</p>
+                  <p className="mt-1 text-sm text-gray-500">
+                    ₹{item.price.toLocaleString("en-IN")} × {item.quantity}
+                  </p>
+                </div>
+
+                <p className="font-bold text-gray-900">
+                  ₹{(item.price * item.quantity).toLocaleString("en-IN")}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+            <h2 className="text-xl font-bold text-gray-900">
+              Payment Information
+            </h2>
+
+            <div className="mt-5 space-y-4">
+              <div className="flex justify-between gap-3">
+                <span className="text-gray-500">Payment Method</span>
+                <span className="font-semibold text-gray-900">
+                  {order.paymentMethod}
+                </span>
+              </div>
+
+              <div className="flex justify-between gap-3">
+                <span className="text-gray-500">Payment Status</span>
+                <span className="font-semibold text-orange-600">
+                  {order.paymentStatus}
+                </span>
+              </div>
+
+              <div className="flex justify-between gap-3">
+                <span className="text-gray-500">Order Date</span>
+                <span className="text-right font-semibold text-gray-900">
+                  {new Date(order.createdAt).toLocaleDateString("en-IN")}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+            <h2 className="text-xl font-bold text-gray-900">
+              Price Summary
+            </h2>
+
+            <div className="mt-5 space-y-4">
+              <div className="flex justify-between text-gray-600">
+                <span>Subtotal</span>
+                <span>
+                  ₹{order.subtotal.toLocaleString("en-IN")}
+                </span>
+              </div>
+
+              <div className="flex justify-between text-gray-600">
+                <span>Shipping</span>
+                <span>
+                  {order.shippingCharge === 0
+                    ? "Free"
+                    : `₹${order.shippingCharge.toLocaleString("en-IN")}`}
+                </span>
+              </div>
+
+              <div className="border-t border-gray-100 pt-4">
+                <div className="flex justify-between text-lg font-extrabold text-gray-900">
+                  <span>Total</span>
+                  <span className="text-orange-500">
+                    ₹{order.totalAmount.toLocaleString("en-IN")}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div className="mt-8 text-center">
+          <Link
+            href="/products"
+            className="inline-block rounded-xl bg-orange-500 px-8 py-4 font-bold text-white transition hover:bg-orange-600"
+          >
+            Continue Shopping
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
+}
