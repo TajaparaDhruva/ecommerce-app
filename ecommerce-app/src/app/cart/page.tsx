@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect } from "react";
@@ -21,16 +20,14 @@ export default function CartPage() {
 
   const subtotal = items.reduce(
     (total, item) => total + item.price * item.quantity,
-    0
+    0,
   );
 
   const handleAction = async (action: () => Promise<void>) => {
     try {
       await action();
     } catch (error) {
-      alert(
-        error instanceof Error ? error.message : "Cart operation failed"
-      );
+      alert(error instanceof Error ? error.message : "Cart operation failed");
     }
   };
 
@@ -45,22 +42,15 @@ export default function CartPage() {
   return (
     <main className="min-h-screen bg-gray-50 px-6 py-12">
       <div className="mx-auto max-w-6xl">
+        <h1 className="text-3xl font-extrabold text-gray-900">Shopping Cart</h1>
 
-        <h1 className="text-3xl font-extrabold text-gray-900">
-          Shopping Cart
-        </h1>
-
-        <p className="mt-2 text-gray-500">
-          Review your selected products
-        </p>
+        <p className="mt-2 text-gray-500">Review your selected products</p>
 
         {items.length === 0 ? (
           <div className="mt-10 rounded-2xl bg-white p-12 text-center shadow-sm">
             <p className="text-6xl">🛒</p>
 
-            <h2 className="mt-5 text-2xl font-bold">
-              Your Cart is Empty
-            </h2>
+            <h2 className="mt-5 text-2xl font-bold">Your Cart is Empty</h2>
 
             <p className="mt-2 text-gray-500">
               Start shopping and add products to your cart.
@@ -75,7 +65,6 @@ export default function CartPage() {
           </div>
         ) : (
           <div className="mt-10 grid gap-8 lg:grid-cols-3">
-
             <div className="space-y-5 lg:col-span-2">
               {items.map((item) => (
                 <div
@@ -89,13 +78,9 @@ export default function CartPage() {
                   </div>
 
                   <div className="flex-1">
-                    <p className="text-sm text-orange-500">
-                      {item.category}
-                    </p>
+                    <p className="text-sm text-orange-500">{item.category}</p>
 
-                    <h2 className="mt-1 text-lg font-bold">
-                      {item.name}
-                    </h2>
+                    <h2 className="mt-1 text-lg font-bold">{item.name}</h2>
 
                     <p className="mt-2 font-semibold">
                       ₹{item.price.toLocaleString("en-IN")}
@@ -105,7 +90,7 @@ export default function CartPage() {
                       <button
                         onClick={() =>
                           handleAction(() =>
-                            updateQuantity(item.id, item.quantity - 1)
+                            updateQuantity(item.id, item.quantity - 1),
                           )
                         }
                         disabled={item.quantity <= 1}
@@ -114,14 +99,12 @@ export default function CartPage() {
                         −
                       </button>
 
-                      <span className="font-semibold">
-                        {item.quantity}
-                      </span>
+                      <span className="font-semibold">{item.quantity}</span>
 
                       <button
                         onClick={() =>
                           handleAction(() =>
-                            updateQuantity(item.id, item.quantity + 1)
+                            updateQuantity(item.id, item.quantity + 1),
                           )
                         }
                         className="rounded-lg border px-3 py-1"
@@ -164,9 +147,7 @@ export default function CartPage() {
 
               <div className="mt-4 flex justify-between text-gray-600">
                 <span>Shipping</span>
-                <span className="font-semibold text-green-600">
-                  Free
-                </span>
+                <span className="font-semibold text-green-600">Free</span>
               </div>
 
               <div className="my-6 border-t" />
@@ -176,12 +157,12 @@ export default function CartPage() {
                 <span>₹{subtotal.toLocaleString("en-IN")}</span>
               </div>
 
-              <button
-                disabled
-                className="mt-7 w-full cursor-not-allowed rounded-xl bg-orange-500 px-6 py-4 font-semibold text-white opacity-60"
+              <Link
+                href="/checkout"
+                className="mt-7 block w-full rounded-xl bg-orange-500 px-6 py-4 text-center font-semibold text-white transition hover:bg-orange-600"
               >
-                Checkout Coming Next
-              </button>
+                Proceed to Checkout
+              </Link>
 
               <Link
                 href="/products"
@@ -190,7 +171,6 @@ export default function CartPage() {
                 Continue Shopping
               </Link>
             </div>
-
           </div>
         )}
       </div>
