@@ -1,4 +1,6 @@
+
 "use client";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -6,11 +8,33 @@ import { Product } from "@/lib/data/products";
 import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
 
+type Review = {
+  _id: string;
+  productId: number;
+  customerName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+};
+
 export default function ProductDetails() {
   const params = useParams<{ id: string }>();
+
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [averageRating, setAverageRating] = useState(0);
+  const [totalReviews, setTotalReviews] = useState(0);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+
+  const [customerName, setCustomerName] = useState("");
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [reviewMessage, setReviewMessage] = useState("");
+  const [reviewError, setReviewError] = useState("");
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -18,24 +42,17 @@ export default function ProductDetails() {
         setLoading(true);
         setError("");
 
-        const response = await fetch(
-          `/api/products/${params.id}`
-        );
-
+        const response = await fetch(`/api/products/${params.id}`);
         const data = await response.json();
 
         if (!response.ok || !data.success) {
-          throw new Error(
-            data.message || "Product not found"
-          );
+          throw new Error(data.message || "Product not found");
         }
 
         setProduct(data.product);
       } catch (err) {
         setError(
-          err instanceof Error
-            ? err.message
-            : "Something went wrong"
+          err instanceof Error ? err.message : "Something went wrong"
         );
       } finally {
         setLoading(false);
@@ -46,6 +63,84 @@ export default function ProductDetails() {
       fetchProduct();
     }
   }, [params.id]);
+
+  const fetchReviews = async () => {
+    try {
+      setReviewsLoading(true);
+
+      const response = await fetch(
+        `/api/reviews?productId=${encodeURIComponent(params.id)}`
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to fetch reviews.");
+      }
+
+      setReviews(data.reviews || []);
+      setAverageRating(data.averageRating || 0);
+      setTotalReviews(data.totalReviews || 0);
+    } catch (err) {
+      setReviewError(
+        err instanceof Error ? err.message : "Unable to load reviews."
+      );
+    } finally {
+      setReviewsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (params.id) {
+      fetchReviews();
+    }
+  }, [params.id]);
+
+  const handleSubmitReview = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+
+    if (!product) return;
+
+    try {
+      setSubmitting(true);
+      setReviewMessage("");
+      setReviewError("");
+
+      const response = await fetch("/api/reviews", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          productId: product.id,
+          customerName,
+          rating,
+          comment,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to submit review.");
+      }
+
+      setReviewMessage("Your review was submitted successfully!");
+      setCustomerName("");
+      setRating(5);
+      setComment("");
+
+      await fetchReviews();
+    } catch (err) {
+      setReviewError(
+        err instanceof Error ? err.message : "Something went wrong."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -81,7 +176,6 @@ export default function ProductDetails() {
   return (
     <main className="min-h-screen bg-gray-50 px-6 py-12">
       <div className="mx-auto max-w-6xl">
-
         <Link
           href="/products"
           className="font-medium text-orange-500 hover:underline"
@@ -90,17 +184,13 @@ export default function ProductDetails() {
         </Link>
 
         <div className="mt-8 grid gap-12 rounded-3xl bg-white p-8 shadow-sm md:grid-cols-2">
-
           <div
             className={`flex min-h-100px items-center justify-center rounded-2xl ${product.color}`}
           >
-            <span className="text-[150px]">
-              {product.emoji}
-            </span>
+            <span className="text-[150px]">{product.emoji}</span>
           </div>
 
           <div className="flex flex-col justify-center">
-
             <p className="font-semibold uppercase text-orange-500">
               {product.category}
             </p>
@@ -110,7 +200,10 @@ export default function ProductDetails() {
             </h1>
 
             <p className="mt-4 text-yellow-500">
-              ★ {product.rating} / 5
+              ★ {averageRating > 0 ? averageRating : product.rating} / 5
+              <span className="ml-2 text-sm text-gray-500">
+                ({totalReviews} reviews)
+              </span>
             </p>
 
             <div className="mt-6 flex items-center gap-4">
@@ -129,12 +222,202 @@ export default function ProductDetails() {
 
             <div className="mt-8 flex flex-wrap gap-4">
               <AddToCartButton product={product} />
-
               <WishlistButton product={product} />
             </div>
-
           </div>
         </div>
+
+        <section className="mt-12">
+          <div className="mb-8">
+            <h2 className="text-3xl font-extrabold text-gray-900">
+              Customer Reviews
+            </h2>
+
+            <p className="mt-2 text-gray-500">
+              See what customers think about this product.
+            </p>
+          </div>
+
+          <div className="grid gap-8 lg:grid-cols-3">
+            <div className="h-fit rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <h3 className="text-xl font-bold text-gray-900">
+                Write a Review
+              </h3>
+
+              <form onSubmit={handleSubmitReview} className="mt-6 space-y-5">
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                    Your Name
+                  </label>
+
+                  <input
+                    type="text"
+                    value={customerName}
+                    onChange={(event) =>
+                      setCustomerName(event.target.value)
+                    }
+                    placeholder="Enter your name"
+                    maxLength={80}
+                    required
+                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-900 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                    Your Rating
+                  </label>
+
+                  <div className="flex gap-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setRating(star)}
+                        aria-label={`Rate ${star} out of 5`}
+                        className={`text-3xl transition hover:scale-110 ${
+                          star <= rating
+                            ? "text-yellow-400"
+                            : "text-gray-300"
+                        }`}
+                      >
+                        ★
+                      </button>
+                    ))}
+                  </div>
+
+                  <p className="mt-1 text-sm text-gray-500">
+                    {rating} out of 5 stars
+                  </p>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-gray-700">
+                    Your Review
+                  </label>
+
+                  <textarea
+                    value={comment}
+                    onChange={(event) => setComment(event.target.value)}
+                    placeholder="Write your experience with this product..."
+                    rows={5}
+                    maxLength={1000}
+                    required
+                    className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-gray-900 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                  />
+
+                  <p className="mt-1 text-right text-xs text-gray-400">
+                    {comment.length}/1000
+                  </p>
+                </div>
+
+                {reviewMessage && (
+                  <p className="rounded-xl bg-green-50 p-3 text-sm text-green-700">
+                    {reviewMessage}
+                  </p>
+                )}
+
+                {reviewError && (
+                  <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">
+                    {reviewError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full rounded-xl bg-orange-500 px-5 py-3 font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {submitting ? "Submitting..." : "Submit Review"}
+                </button>
+              </form>
+            </div>
+
+            <div className="lg:col-span-2">
+              <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-xl font-bold text-gray-900">
+                      Customer Feedback
+                    </h3>
+
+                    <p className="mt-1 text-sm text-gray-500">
+                      {totalReviews} customer reviews
+                    </p>
+                  </div>
+
+                  <div className="text-right">
+                    <p className="text-3xl font-extrabold text-gray-900">
+                      {averageRating.toFixed(1)}
+                      <span className="text-lg text-gray-400">/5</span>
+                    </p>
+
+                    <p className="text-yellow-400">
+                      {"★".repeat(Math.round(averageRating))}
+                      {"☆".repeat(5 - Math.round(averageRating))}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-6 border-t border-gray-100 pt-6">
+                  {reviewsLoading ? (
+                    <p className="py-8 text-center text-gray-500">
+                      Loading reviews...
+                    </p>
+                  ) : reviews.length === 0 ? (
+                    <div className="py-12 text-center">
+                      <p className="text-5xl">💬</p>
+
+                      <h4 className="mt-4 text-lg font-bold text-gray-900">
+                        No Reviews Yet
+                      </h4>
+
+                      <p className="mt-2 text-sm text-gray-500">
+                        Be the first customer to review this product.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-6">
+                      {reviews.map((review) => (
+                        <article
+                          key={review._id}
+                          className="border-b border-gray-100 pb-6 last:border-0 last:pb-0"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                              <h4 className="font-bold text-gray-900">
+                                {review.customerName}
+                              </h4>
+
+                              <p className="mt-1 text-xs text-gray-400">
+                                {new Date(
+                                  review.createdAt
+                                ).toLocaleDateString("en-IN", {
+                                  day: "numeric",
+                                  month: "long",
+                                  year: "numeric",
+                                })}
+                              </p>
+                            </div>
+
+                            <span className="text-lg text-yellow-400">
+                              {"★".repeat(review.rating)}
+                              {"☆".repeat(5 - review.rating)}
+                            </span>
+                          </div>
+
+                          <p className="mt-4 leading-7 text-gray-600">
+                            {review.comment}
+                          </p>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
   );
