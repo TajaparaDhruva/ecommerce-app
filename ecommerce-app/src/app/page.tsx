@@ -1,3 +1,6 @@
+
+import Navbar from "@/components/Navbar";
+
 const categories = [
   { name: "Electronics", emoji: "🎧", color: "bg-blue-100" },
   { name: "Fashion", emoji: "👕", color: "bg-pink-100" },
@@ -53,43 +56,8 @@ const products = [
 export default function Home() {
   return (
     <main className="min-h-screen bg-white text-gray-900">
-      {/* Navbar */}
-      <nav className="border-b border-gray-100">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
-          <h1 className="text-2xl font-extrabold tracking-tight">
-            Shop<span className="text-orange-500">Ease.</span>
-          </h1>
+      <Navbar />
 
-          <div className="hidden items-center gap-8 text-sm font-medium md:flex">
-            <a href="#" className="text-orange-500">
-              Home
-            </a>
-            <a href="#categories" className="hover:text-orange-500">
-              Categories
-            </a>
-            <a href="#products" className="hover:text-orange-500">
-              Products
-            </a>
-            <a href="#footer" className="hover:text-orange-500">
-              Contact
-            </a>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button className="rounded-full border px-4 py-2 text-sm hover:bg-gray-50">
-              ♡ Wishlist
-            </button>
-            <a
-              href="/cart"
-              className="rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
-            >
-              🛒 Cart
-            </a>
-          </div>
-        </div>
-      </nav>
-
-      {/* Hero Section */}
       <section className="mx-auto max-w-7xl px-6 py-10">
         <div className="grid items-center gap-8 overflow-hidden rounded-3xl bg-orange-50 px-8 py-12 md:grid-cols-2 md:px-16 md:py-20">
           <div>
@@ -99,7 +67,9 @@ export default function Home() {
 
             <h2 className="mt-7 text-4xl font-extrabold leading-tight md:text-6xl">
               Discover Your
-              <span className="block text-orange-500">Favourite Style.</span>
+              <span className="block text-orange-500">
+                Favourite Style.
+              </span>
             </h2>
 
             <p className="mt-5 max-w-md leading-7 text-gray-600">
@@ -123,14 +93,19 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Categories */}
       <section id="categories" className="mx-auto max-w-7xl px-6 py-12">
         <div className="mb-8 flex items-end justify-between">
           <div>
             <p className="font-semibold text-orange-500">EXPLORE</p>
-            <h2 className="mt-2 text-3xl font-bold">Shop by Category</h2>
+            <h2 className="mt-2 text-3xl font-bold">
+              Shop by Category
+            </h2>
           </div>
-          <a href="#products" className="text-sm font-semibold text-orange-500">
+
+          <a
+            href="#products"
+            className="text-sm font-semibold text-orange-500"
+          >
             View Products →
           </a>
         </div>
@@ -146,17 +121,25 @@ export default function Home() {
               >
                 {category.emoji}
               </div>
-              <h3 className="mt-4 text-sm font-semibold">{category.name}</h3>
+
+              <h3 className="mt-4 text-sm font-semibold">
+                {category.name}
+              </h3>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Featured Products */}
       <section id="products" className="mx-auto max-w-7xl px-6 py-14">
         <div className="mb-8">
-          <p className="font-semibold text-orange-500">OUR COLLECTION</p>
-          <h2 className="mt-2 text-3xl font-bold">Featured Products</h2>
+          <p className="font-semibold text-orange-500">
+            OUR COLLECTION
+          </p>
+
+          <h2 className="mt-2 text-3xl font-bold">
+            Featured Products
+          </h2>
+
           <p className="mt-2 text-gray-500">
             Discover our handpicked products just for you.
           </p>
@@ -192,7 +175,9 @@ export default function Home() {
                   {product.category}
                 </p>
 
-                <h3 className="mt-2 font-bold">{product.name}</h3>
+                <h3 className="mt-2 font-bold">
+                  {product.name}
+                </h3>
 
                 <p className="mt-2 text-sm text-yellow-500">
                   ★ {product.rating} / 5
@@ -202,6 +187,7 @@ export default function Home() {
                   <span className="text-lg font-bold">
                     ₹{product.price.toLocaleString("en-IN")}
                   </span>
+
                   <span className="text-sm text-gray-400 line-through">
                     ₹{product.oldPrice.toLocaleString("en-IN")}
                   </span>
@@ -216,14 +202,17 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Promotional Banner */}
       <section className="mx-auto max-w-7xl px-6 py-12">
         <div className="flex flex-col items-center justify-between gap-6 rounded-3xl bg-gray-900 px-8 py-12 text-center text-white md:flex-row md:px-16 md:text-left">
           <div>
-            <p className="font-semibold text-orange-400">SPECIAL OFFER</p>
+            <p className="font-semibold text-orange-400">
+              SPECIAL OFFER
+            </p>
+
             <h2 className="mt-3 text-3xl font-bold md:text-4xl">
               Get 30% Off Your First Order
             </h2>
+
             <p className="mt-3 text-gray-300">
               Start shopping today and enjoy exclusive deals.
             </p>
@@ -238,13 +227,16 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer id="footer" className="mt-10 bg-gray-950 px-6 py-12 text-white">
+      <footer
+        id="footer"
+        className="mt-10 bg-gray-950 px-6 py-12 text-white"
+      >
         <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-3">
           <div>
             <h2 className="text-2xl font-extrabold">
               Shop<span className="text-orange-500">Ease.</span>
             </h2>
+
             <p className="mt-4 max-w-sm text-sm leading-7 text-gray-400">
               Your one-stop destination for quality products, great prices, and
               a better shopping experience.
@@ -253,13 +245,16 @@ export default function Home() {
 
           <div>
             <h3 className="font-bold">Quick Links</h3>
+
             <div className="mt-4 flex flex-col gap-3 text-sm text-gray-400">
-              <a href="#" className="hover:text-orange-500">
+              <a href="/" className="hover:text-orange-500">
                 Home
               </a>
+
               <a href="/categories" className="hover:text-orange-500">
                 Categories
               </a>
+
               <a href="/products" className="hover:text-orange-500">
                 Products
               </a>
@@ -268,9 +263,11 @@ export default function Home() {
 
           <div>
             <h3 className="font-bold">Contact</h3>
+
             <p className="mt-4 text-sm text-gray-400">
               Email: support@shopease.com
             </p>
+
             <p className="mt-3 text-sm text-gray-400">
               Customer Support: Available 24/7
             </p>
