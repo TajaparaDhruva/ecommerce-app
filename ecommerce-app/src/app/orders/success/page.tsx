@@ -68,17 +68,24 @@ export default async function OrderSuccessPage({
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-8 grid gap-3 sm:grid-cols-2">
+          <Link
+            href="/orders"
+            className="rounded-xl border border-orange-300 px-5 py-4 font-bold text-orange-600 transition hover:bg-orange-50"
+          >
+            View My Orders
+          </Link>
+
           <Link
             href="/products"
-            className="flex-1 rounded-xl bg-orange-500 px-6 py-4 font-bold text-white transition hover:bg-orange-600"
+            className="rounded-xl bg-orange-500 px-5 py-4 font-bold text-white transition hover:bg-orange-600"
           >
             Continue Shopping
           </Link>
 
           <Link
             href="/"
-            className="flex-1 rounded-xl border border-gray-300 px-6 py-4 font-bold text-gray-700 transition hover:bg-gray-50"
+            className="rounded-xl border border-gray-300 px-5 py-4 font-bold text-gray-700 transition hover:bg-gray-50 sm:col-span-2"
           >
             Back to Home
           </Link>
