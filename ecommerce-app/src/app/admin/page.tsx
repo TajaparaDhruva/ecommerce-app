@@ -39,6 +39,7 @@ export default function AdminDashboard() {
     stats: initialStats,
     recentOrders: [],
   });
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -46,7 +47,6 @@ export default function AdminDashboard() {
     async function fetchDashboard() {
       try {
         const response = await fetch("/api/admin/dashboard");
-
         const result = await response.json();
 
         if (!response.ok) {
@@ -164,9 +164,11 @@ export default function AdminDashboard() {
             <p className="font-semibold uppercase tracking-wider text-orange-500">
               ShopEase Administration
             </p>
+
             <h1 className="mt-2 text-3xl font-extrabold text-gray-900">
               Admin Dashboard
             </h1>
+
             <p className="mt-2 text-gray-500">
               Manage your store and monitor its performance.
             </p>
@@ -190,6 +192,7 @@ export default function AdminDashboard() {
                 <p className="text-sm font-medium text-gray-500">
                   {card.title}
                 </p>
+
                 <div
                   className={`flex h-12 w-12 items-center justify-center rounded-xl text-2xl ${card.color}`}
                 >
@@ -214,6 +217,7 @@ export default function AdminDashboard() {
               <h2 className="text-xl font-bold text-gray-900">
                 Recent Orders
               </h2>
+
               <p className="mt-1 text-sm text-gray-500">
                 Your latest five customer orders
               </p>
@@ -230,16 +234,18 @@ export default function AdminDashboard() {
           {data.recentOrders.length === 0 ? (
             <div className="p-10 text-center">
               <div className="text-5xl">📦</div>
+
               <h3 className="mt-4 font-bold text-gray-800">
                 No orders yet
               </h3>
+
               <p className="mt-2 text-sm text-gray-500">
                 New customer orders will appear here.
               </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[650px] text-left">
+              <table className="w-full min-w-162.5 text-left">
                 <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
                   <tr>
                     <th className="px-6 py-4 font-semibold">Order ID</th>
@@ -287,18 +293,21 @@ export default function AdminDashboard() {
           )}
         </section>
 
-        <section className="mt-8 grid gap-5 sm:grid-cols-2">
+        <section className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           <Link
             href="/admin/products"
             className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
           >
             <div className="text-3xl">📦</div>
+
             <h3 className="mt-4 text-lg font-bold text-gray-900">
               Manage Products
             </h3>
+
             <p className="mt-2 text-sm text-gray-500">
               Add, update, and manage your store products.
             </p>
+
             <p className="mt-4 text-sm font-semibold text-orange-500">
               Open Products →
             </p>
@@ -309,14 +318,36 @@ export default function AdminDashboard() {
             className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
           >
             <div className="text-3xl">🛍️</div>
+
             <h3 className="mt-4 text-lg font-bold text-gray-900">
               Manage Orders
             </h3>
+
             <p className="mt-2 text-sm text-gray-500">
               Review customer orders and update their status.
             </p>
+
             <p className="mt-4 text-sm font-semibold text-orange-500">
               Open Orders →
+            </p>
+          </Link>
+
+          <Link
+            href="/admin/reports"
+            className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+          >
+            <div className="text-3xl">📊</div>
+
+            <h3 className="mt-4 text-lg font-bold text-gray-900">
+              Revenue Reports
+            </h3>
+
+            <p className="mt-2 text-sm text-gray-500">
+              Analyze revenue, delivered orders, and average order value.
+            </p>
+
+            <p className="mt-4 text-sm font-semibold text-orange-500">
+              View Reports →
             </p>
           </Link>
         </section>
