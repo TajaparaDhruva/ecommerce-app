@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Product } from "@/lib/data/products";
@@ -17,8 +17,9 @@ type Review = {
   createdAt: string;
 };
 
-export default function ProductDetails() {
+function ProductDetailsContent() {
   const params = useParams<{ id: string }>();
+  const productId = params.id;
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
@@ -42,7 +43,7 @@ export default function ProductDetails() {
         setLoading(true);
         setError("");
 
-        const response = await fetch(`/api/products/${params.id}`);
+        const response = await fetch(`/api/products/${productId}`);
         const data = await response.json();
 
         if (!response.ok || !data.success) {
@@ -59,17 +60,18 @@ export default function ProductDetails() {
       }
     };
 
-    if (params.id) {
+    if (productId) {
       fetchProduct();
     }
-  }, [params.id]);
+  }, [productId]);
 
-  const fetchReviews = async () => {
+  const fetchReviews = useCallback(async () => {
     try {
       setReviewsLoading(true);
+      setReviewError("");
 
       const response = await fetch(
-        `/api/reviews?productId=${encodeURIComponent(params.id)}`
+        `/api/reviews?productId=${encodeURIComponent(productId)}`
       );
 
       const data = await response.json();
@@ -88,13 +90,13 @@ export default function ProductDetails() {
     } finally {
       setReviewsLoading(false);
     }
-  };
+  }, [productId]);
 
   useEffect(() => {
-    if (params.id) {
+    if (productId) {
       fetchReviews();
     }
-  }, [params.id]);
+  }, [productId, fetchReviews]);
 
   const handleSubmitReview = async (
     event: React.FormEvent<HTMLFormElement>
@@ -185,7 +187,7 @@ export default function ProductDetails() {
 
         <div className="mt-8 grid gap-12 rounded-3xl bg-white p-8 shadow-sm md:grid-cols-2">
           <div
-            className={`flex min-h-100px items-center justify-center rounded-2xl ${product.color}`}
+            className={`flex min-h-[400px] items-center justify-center rounded-2xl ${product.color}`}
           >
             <span className="text-[150px]">{product.emoji}</span>
           </div>
@@ -200,7 +202,7 @@ export default function ProductDetails() {
             </h1>
 
             <p className="mt-4 text-yellow-500">
-              ★ {averageRating > 0 ? averageRating : product.rating} / 5
+              ★ {averageRating > 0 ? averageRating.toFixed(1) : product.rating} / 5
               <span className="ml-2 text-sm text-gray-500">
                 ({totalReviews} reviews)
               </span>
@@ -253,9 +255,7 @@ export default function ProductDetails() {
                   <input
                     type="text"
                     value={customerName}
-                    onChange={(event) =>
-                      setCustomerName(event.target.value)
-                    }
+                    onChange={(event) => setCustomerName(event.target.value)}
                     placeholder="Enter your name"
                     maxLength={80}
                     required
@@ -276,9 +276,7 @@ export default function ProductDetails() {
                         onClick={() => setRating(star)}
                         aria-label={`Rate ${star} out of 5`}
                         className={`text-3xl transition hover:scale-110 ${
-                          star <= rating
-                            ? "text-yellow-400"
-                            : "text-gray-300"
+                          star <= rating ? "text-yellow-400" : "text-gray-300"
                         }`}
                       >
                         ★
@@ -390,13 +388,14 @@ export default function ProductDetails() {
                               </h4>
 
                               <p className="mt-1 text-xs text-gray-400">
-                                {new Date(
-                                  review.createdAt
-                                ).toLocaleDateString("en-IN", {
-                                  day: "numeric",
-                                  month: "long",
-                                  year: "numeric",
-                                })}
+                                {new Date(review.createdAt).toLocaleDateString(
+                                  "en-IN",
+                                  {
+                                    day: "numeric",
+                                    month: "long",
+                                    year: "numeric",
+                                  }
+                                )}
                               </p>
                             </div>
 
@@ -420,5 +419,21 @@ export default function ProductDetails() {
         </section>
       </div>
     </main>
+  );
+}
+
+export default function ProductDetails() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center">
+          <p className="text-lg font-semibold text-gray-600">
+            Loading product details...
+          </p>
+        </main>
+      }
+    >
+      <ProductDetailsContent />
+    </Suspense>
   );
 }
