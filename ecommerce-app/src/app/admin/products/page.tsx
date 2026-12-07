@@ -1,0 +1,526 @@
+
+"use client";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+
+interface Product {
+  _id: string;
+  id: number;
+  name: string;
+  category: string;
+  price: number;
+  oldPrice: number;
+  rating: number;
+  emoji: string;
+  color: string;
+  description: string;
+}
+
+interface ProductForm {
+  id: string;
+  name: string;
+  category: string;
+  price: string;
+  oldPrice: string;
+  rating: string;
+  emoji: string;
+  color: string;
+  description: string;
+}
+
+const emptyForm: ProductForm = {
+  id: "",
+  name: "",
+  category: "",
+  price: "",
+  oldPrice: "",
+  rating: "4.5",
+  emoji: "📦",
+  color: "bg-orange-50",
+  description: "",
+};
+
+export default function AdminProductsPage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [form, setForm] = useState<ProductForm>(emptyForm);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const fetchProducts = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await fetch("/api/admin/products");
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to load products");
+      }
+
+      setProducts(result.products || []);
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Something went wrong"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
+
+  function updateField(field: keyof ProductForm, value: string) {
+    setForm((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+  }
+
+  function resetForm() {
+    setForm(emptyForm);
+    setEditingId(null);
+  }
+
+  function handleEdit(product: Product) {
+    setEditingId(product.id);
+
+    setForm({
+      id: String(product.id),
+      name: product.name,
+      category: product.category,
+      price: String(product.price),
+      oldPrice: String(product.oldPrice),
+      rating: String(product.rating),
+      emoji: product.emoji,
+      color: product.color,
+      description: product.description,
+    });
+
+    setMessage("");
+    setError("");
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    setSaving(true);
+    setMessage("");
+    setError("");
+
+    const productData = {
+      ...form,
+      id: Number(form.id),
+      price: Number(form.price),
+      oldPrice: Number(form.oldPrice),
+      rating: Number(form.rating),
+    };
+
+    try {
+      const response = await fetch(
+        editingId !== null
+          ? `/api/admin/products/${editingId}`
+          : "/api/admin/products",
+        {
+          method: editingId !== null ? "PATCH" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(productData),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Unable to save product");
+      }
+
+      setMessage(result.message);
+      resetForm();
+      await fetchProducts();
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Something went wrong"
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(product: Product) {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${product.name}"?`
+    );
+
+    if (!confirmed) return;
+
+    setMessage("");
+    setError("");
+
+    try {
+      const response = await fetch(
+        `/api/admin/products/${product.id}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to delete product");
+      }
+
+      if (editingId === product.id) {
+        resetForm();
+      }
+
+      setMessage(result.message);
+      await fetchProducts();
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Something went wrong"
+      );
+    }
+  }
+
+  const inputClass =
+    "mt-2 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-orange-500 focus:bg-white";
+
+  return (
+    <main className="min-h-screen bg-gray-50 px-4 py-8 sm:px-8">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="font-semibold uppercase tracking-wider text-orange-500">
+              ShopEase Administration
+            </p>
+            <h1 className="mt-2 text-3xl font-extrabold text-gray-900">
+              Product Management
+            </h1>
+            <p className="mt-2 text-gray-500">
+              Add, edit, view, and delete store products.
+            </p>
+          </div>
+
+          <Link
+            href="/admin"
+            className="w-fit rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition hover:border-orange-500 hover:text-orange-500"
+          >
+            ← Dashboard
+          </Link>
+        </div>
+
+        {message && (
+          <div className="mb-6 rounded-xl border border-green-200 bg-green-50 px-5 py-4 text-sm font-medium text-green-700">
+            {message}
+          </div>
+        )}
+
+        {error && (
+          <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700">
+            {error}
+          </div>
+        )}
+
+        <section className="mb-10 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
+          <div className="mb-6">
+            <h2 className="text-xl font-bold text-gray-900">
+              {editingId !== null ? "Edit Product" : "Add New Product"}
+            </h2>
+            <p className="mt-1 text-sm text-gray-500">
+              Enter the product information below.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit}>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <label className="text-sm font-semibold text-gray-700">
+                  Product ID
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  disabled={editingId !== null}
+                  value={form.id}
+                  onChange={(event) => updateField("id", event.target.value)}
+                  className={`${inputClass} disabled:cursor-not-allowed disabled:bg-gray-100`}
+                  placeholder="Enter product ID"
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700">
+                  Product Name
+                </label>
+                <input
+                  required
+                  value={form.name}
+                  onChange={(event) => updateField("name", event.target.value)}
+                  className={inputClass}
+                  placeholder="Enter product name"
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700">
+                  Category
+                </label>
+                <input
+                  required
+                  value={form.category}
+                  onChange={(event) =>
+                    updateField("category", event.target.value)
+                  }
+                  className={inputClass}
+                  placeholder="Electronics, Fashion..."
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700">
+                  Selling Price (₹)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
+                  value={form.price}
+                  onChange={(event) => updateField("price", event.target.value)}
+                  className={inputClass}
+                  placeholder="1999"
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700">
+                  Old Price (₹)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
+                  value={form.oldPrice}
+                  onChange={(event) =>
+                    updateField("oldPrice", event.target.value)
+                  }
+                  className={inputClass}
+                  placeholder="2999"
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700">
+                  Rating (0–5)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="5"
+                  step="0.1"
+                  required
+                  value={form.rating}
+                  onChange={(event) =>
+                    updateField("rating", event.target.value)
+                  }
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700">
+                  Emoji
+                </label>
+                <input
+                  required
+                  value={form.emoji}
+                  onChange={(event) => updateField("emoji", event.target.value)}
+                  className={inputClass}
+                  placeholder="🎧"
+                />
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700">
+                  Background Color Class
+                </label>
+                <input
+                  required
+                  value={form.color}
+                  onChange={(event) => updateField("color", event.target.value)}
+                  className={inputClass}
+                  placeholder="bg-blue-50"
+                />
+              </div>
+
+              <div className="sm:col-span-2 lg:col-span-1">
+                <label className="text-sm font-semibold text-gray-700">
+                  Description
+                </label>
+                <input
+                  required
+                  value={form.description}
+                  onChange={(event) =>
+                    updateField("description", event.target.value)
+                  }
+                  className={inputClass}
+                  placeholder="Product description"
+                />
+              </div>
+            </div>
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-xl bg-orange-500 px-7 py-3 font-semibold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {saving
+                  ? "Saving..."
+                  : editingId !== null
+                    ? "Update Product"
+                    : "Add Product"}
+              </button>
+
+              {editingId !== null && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="rounded-xl border border-gray-200 px-7 py-3 font-semibold text-gray-700 transition hover:bg-gray-100"
+                >
+                  Cancel Edit
+                </button>
+              )}
+            </div>
+          </form>
+        </section>
+
+        <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+          <div className="flex flex-col justify-between gap-3 border-b border-gray-100 p-6 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-xl font-bold text-gray-900">
+                All Products
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                {products.length} products available
+              </p>
+            </div>
+
+            <button
+              onClick={fetchProducts}
+              className="w-fit rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+            >
+              ↻ Refresh
+            </button>
+          </div>
+
+          {loading ? (
+            <div className="p-12 text-center text-gray-500">
+              Loading products...
+            </div>
+          ) : products.length === 0 ? (
+            <div className="p-12 text-center">
+              <div className="text-5xl">📦</div>
+              <h3 className="mt-4 font-bold text-gray-800">
+                No products found
+              </h3>
+              <p className="mt-2 text-sm text-gray-500">
+                Add your first product using the form above.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[850px] text-left">
+                <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
+                  <tr>
+                    <th className="px-6 py-4">Product</th>
+                    <th className="px-6 py-4">Category</th>
+                    <th className="px-6 py-4">Price</th>
+                    <th className="px-6 py-4">Rating</th>
+                    <th className="px-6 py-4">Actions</th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-gray-100">
+                  {products.map((product) => (
+                    <tr key={product._id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`flex h-12 w-12 items-center justify-center rounded-xl text-2xl ${product.color}`}
+                          >
+                            {product.emoji}
+                          </div>
+
+                          <div>
+                            <p className="font-semibold text-gray-900">
+                              {product.name}
+                            </p>
+                            <p className="text-xs text-gray-400">
+                              ID: {product.id}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-6 py-4 text-sm text-gray-600">
+                        {product.category}
+                      </td>
+
+                      <td className="px-6 py-4">
+                        <p className="font-bold text-gray-900">
+                          ₹{product.price.toLocaleString("en-IN")}
+                        </p>
+                        <p className="text-xs text-gray-400 line-through">
+                          ₹{product.oldPrice.toLocaleString("en-IN")}
+                        </p>
+                      </td>
+
+                      <td className="px-6 py-4 text-sm text-yellow-600">
+                        ★ {product.rating}
+                      </td>
+
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => handleEdit(product)}
+                            className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 hover:bg-blue-100"
+                          >
+                            Edit
+                          </button>
+
+                          <button
+                            onClick={() => handleDelete(product)}
+                            className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-100"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
