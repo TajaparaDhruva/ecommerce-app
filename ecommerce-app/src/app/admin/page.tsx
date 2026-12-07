@@ -1,0 +1,326 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+
+interface DashboardStats {
+  totalProducts: number;
+  totalOrders: number;
+  totalCustomers: number;
+  deliveredRevenue: number;
+}
+
+interface RecentOrder {
+  _id: string;
+  orderNumber: string;
+  customer?: {
+    name?: string;
+  };
+  totalAmount: number;
+  orderStatus: string;
+  createdAt: string;
+}
+
+interface DashboardData {
+  stats: DashboardStats;
+  recentOrders: RecentOrder[];
+}
+
+const initialStats: DashboardStats = {
+  totalProducts: 0,
+  totalOrders: 0,
+  totalCustomers: 0,
+  deliveredRevenue: 0,
+};
+
+export default function AdminDashboard() {
+  const [data, setData] = useState<DashboardData>({
+    stats: initialStats,
+    recentOrders: [],
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function fetchDashboard() {
+      try {
+        const response = await fetch("/api/admin/dashboard");
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || "Failed to load dashboard");
+        }
+
+        setData(result);
+      } catch (error) {
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Something went wrong"
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchDashboard();
+  }, []);
+
+  const formatCurrency = (amount: number) => {
+    return `₹${amount.toLocaleString("en-IN")}`;
+  };
+
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const getStatusStyle = (status: string) => {
+    switch (status) {
+      case "Delivered":
+        return "bg-green-100 text-green-700";
+      case "Cancelled":
+      case "Returned":
+        return "bg-red-100 text-red-700";
+      case "Shipped":
+        return "bg-blue-100 text-blue-700";
+      case "Processing":
+        return "bg-yellow-100 text-yellow-700";
+      default:
+        return "bg-orange-100 text-orange-700";
+    }
+  };
+
+  const statCards = [
+    {
+      title: "Total Products",
+      value: data.stats.totalProducts,
+      icon: "📦",
+      description: "Products in your store",
+      color: "bg-blue-50",
+    },
+    {
+      title: "Total Orders",
+      value: data.stats.totalOrders,
+      icon: "🛍️",
+      description: "Orders received",
+      color: "bg-purple-50",
+    },
+    {
+      title: "Total Customers",
+      value: data.stats.totalCustomers,
+      icon: "👥",
+      description: "Registered customers",
+      color: "bg-green-50",
+    },
+    {
+      title: "Delivered Revenue",
+      value: formatCurrency(data.stats.deliveredRevenue),
+      icon: "💰",
+      description: "Value of delivered orders",
+      color: "bg-orange-50",
+    },
+  ];
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-orange-500 border-t-transparent" />
+          <p className="mt-4 font-medium text-gray-600">
+            Loading dashboard...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-50 px-6">
+        <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
+          <p className="font-semibold text-red-600">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-5 rounded-lg bg-orange-500 px-5 py-2 text-white hover:bg-orange-600"
+          >
+            Try Again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-gray-50 px-4 py-8 sm:px-8">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="font-semibold uppercase tracking-wider text-orange-500">
+              ShopEase Administration
+            </p>
+            <h1 className="mt-2 text-3xl font-extrabold text-gray-900">
+              Admin Dashboard
+            </h1>
+            <p className="mt-2 text-gray-500">
+              Manage your store and monitor its performance.
+            </p>
+          </div>
+
+          <Link
+            href="/"
+            className="inline-flex w-fit items-center rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition hover:border-orange-500 hover:text-orange-500"
+          >
+            ← Back to Store
+          </Link>
+        </div>
+
+        <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {statCards.map((card) => (
+            <div
+              key={card.title}
+              className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-gray-500">
+                  {card.title}
+                </p>
+                <div
+                  className={`flex h-12 w-12 items-center justify-center rounded-xl text-2xl ${card.color}`}
+                >
+                  {card.icon}
+                </div>
+              </div>
+
+              <h2 className="mt-5 text-3xl font-extrabold text-gray-900">
+                {card.value}
+              </h2>
+
+              <p className="mt-2 text-sm text-gray-400">
+                {card.description}
+              </p>
+            </div>
+          ))}
+        </section>
+
+        <section className="mt-10 rounded-2xl border border-gray-100 bg-white shadow-sm">
+          <div className="flex flex-col justify-between gap-3 border-b border-gray-100 p-6 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-xl font-bold text-gray-900">
+                Recent Orders
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                Your latest five customer orders
+              </p>
+            </div>
+
+            <Link
+              href="/admin/orders"
+              className="text-sm font-semibold text-orange-500 hover:text-orange-600"
+            >
+              Manage Orders →
+            </Link>
+          </div>
+
+          {data.recentOrders.length === 0 ? (
+            <div className="p-10 text-center">
+              <div className="text-5xl">📦</div>
+              <h3 className="mt-4 font-bold text-gray-800">
+                No orders yet
+              </h3>
+              <p className="mt-2 text-sm text-gray-500">
+                New customer orders will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[650px] text-left">
+                <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
+                  <tr>
+                    <th className="px-6 py-4 font-semibold">Order ID</th>
+                    <th className="px-6 py-4 font-semibold">Customer</th>
+                    <th className="px-6 py-4 font-semibold">Date</th>
+                    <th className="px-6 py-4 font-semibold">Amount</th>
+                    <th className="px-6 py-4 font-semibold">Status</th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-gray-100">
+                  {data.recentOrders.map((order) => (
+                    <tr
+                      key={order._id}
+                      className="transition hover:bg-gray-50"
+                    >
+                      <td className="px-6 py-4 text-sm font-bold text-gray-800">
+                        {order.orderNumber}
+                      </td>
+
+                      <td className="px-6 py-4 text-sm text-gray-600">
+                        {order.customer?.name || "Customer"}
+                      </td>
+
+                      <td className="px-6 py-4 text-sm text-gray-500">
+                        {formatDate(order.createdAt)}
+                      </td>
+
+                      <td className="px-6 py-4 text-sm font-bold text-gray-800">
+                        {formatCurrency(order.totalAmount)}
+                      </td>
+
+                      <td className="px-6 py-4">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(order.orderStatus)}`}
+                        >
+                          {order.orderStatus}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section className="mt-8 grid gap-5 sm:grid-cols-2">
+          <Link
+            href="/admin/products"
+            className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+          >
+            <div className="text-3xl">📦</div>
+            <h3 className="mt-4 text-lg font-bold text-gray-900">
+              Manage Products
+            </h3>
+            <p className="mt-2 text-sm text-gray-500">
+              Add, update, and manage your store products.
+            </p>
+            <p className="mt-4 text-sm font-semibold text-orange-500">
+              Open Products →
+            </p>
+          </Link>
+
+          <Link
+            href="/admin/orders"
+            className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+          >
+            <div className="text-3xl">🛍️</div>
+            <h3 className="mt-4 text-lg font-bold text-gray-900">
+              Manage Orders
+            </h3>
+            <p className="mt-2 text-sm text-gray-500">
+              Review customer orders and update their status.
+            </p>
+            <p className="mt-4 text-sm font-semibold text-orange-500">
+              Open Orders →
+            </p>
+          </Link>
+        </section>
+      </div>
+    </main>
+  );
+}
