@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -76,6 +77,7 @@ export default function AdminRevenueReportsPage() {
   const formatLabel = (label: string) => {
     if (label.length === 7) {
       const [year, month] = label.split("-");
+
       return new Date(Number(year), Number(month) - 1).toLocaleDateString(
         "en-IN",
         { month: "short", year: "2-digit" }
@@ -88,6 +90,56 @@ export default function AdminRevenueReportsPage() {
       day: "numeric",
       month: "short",
     });
+  };
+
+  const escapeCSV = (value: string | number) => {
+    const text = String(value);
+    return `"${text.replace(/"/g, '""')}"`;
+  };
+
+  const handleExportCSV = () => {
+    if (!report) return;
+
+    const periodName =
+      periods.find((item) => item.value === period)?.label || period;
+
+    const rows: (string | number)[][] = [
+      ["ShopEase Revenue Report"],
+      ["Reporting Period", periodName],
+      ["Generated On", new Date().toLocaleString("en-IN")],
+      [],
+      ["Revenue Summary"],
+      ["Total Revenue (INR)", report.summary.totalRevenue],
+      ["Delivered Orders", report.summary.totalOrders],
+      ["Average Order Value (INR)", report.summary.averageOrderValue],
+      [],
+      ["Period", "Revenue (INR)", "Delivered Orders"],
+      ...report.chartData.map((item) => [
+        formatLabel(item.label),
+        item.revenue,
+        item.orders,
+      ]),
+    ];
+
+    const csvContent = rows
+      .map((row) => row.map(escapeCSV).join(","))
+      .join("\r\n");
+
+    const blob = new Blob(["\uFEFF" + csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `shopease-revenue-report-${period}.csv`;
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
   };
 
   const maxRevenue = Math.max(
@@ -116,13 +168,23 @@ export default function AdminRevenueReportsPage() {
             </p>
           </div>
 
-          <button
-            onClick={fetchReport}
-            disabled={loading}
-            className="rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-100 disabled:opacity-50"
-          >
-            Refresh Report
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={fetchReport}
+              disabled={loading}
+              className="rounded-xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-100 disabled:opacity-50"
+            >
+              Refresh Report
+            </button>
+
+            <button
+              onClick={handleExportCSV}
+              disabled={loading || !report}
+              className="rounded-xl bg-orange-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              ↓ Download CSV
+            </button>
+          </div>
         </div>
 
         <div className="mb-6 flex flex-wrap gap-2">
@@ -158,9 +220,11 @@ export default function AdminRevenueReportsPage() {
                 <p className="text-sm font-medium text-gray-500">
                   Total Revenue
                 </p>
+
                 <p className="mt-3 text-3xl font-bold text-gray-900">
                   {formatCurrency(report.summary.totalRevenue)}
                 </p>
+
                 <p className="mt-2 text-sm text-gray-400">
                   From delivered orders
                 </p>
@@ -170,9 +234,11 @@ export default function AdminRevenueReportsPage() {
                 <p className="text-sm font-medium text-gray-500">
                   Delivered Orders
                 </p>
+
                 <p className="mt-3 text-3xl font-bold text-gray-900">
                   {report.summary.totalOrders.toLocaleString("en-IN")}
                 </p>
+
                 <p className="mt-2 text-sm text-gray-400">
                   Successfully delivered
                 </p>
@@ -182,9 +248,11 @@ export default function AdminRevenueReportsPage() {
                 <p className="text-sm font-medium text-gray-500">
                   Average Order Value
                 </p>
+
                 <p className="mt-3 text-3xl font-bold text-gray-900">
                   {formatCurrency(report.summary.averageOrderValue)}
                 </p>
+
                 <p className="mt-2 text-sm text-gray-400">
                   Average per delivered order
                 </p>
@@ -197,6 +265,7 @@ export default function AdminRevenueReportsPage() {
                   <h2 className="text-xl font-bold text-gray-900">
                     Revenue Overview
                   </h2>
+
                   <p className="mt-1 text-sm text-gray-500">
                     Revenue grouped by{" "}
                     {period === "7d" || period === "30d"
@@ -257,6 +326,7 @@ export default function AdminRevenueReportsPage() {
                 <h2 className="text-xl font-bold text-gray-900">
                   Revenue Breakdown
                 </h2>
+
                 <p className="mt-1 text-sm text-gray-500">
                   Revenue and delivered orders for each period.
                 </p>
@@ -287,9 +357,11 @@ export default function AdminRevenueReportsPage() {
                           <td className="px-5 py-4 font-medium text-gray-900">
                             {formatLabel(item.label)}
                           </td>
+
                           <td className="px-5 py-4 text-gray-600">
                             {item.orders}
                           </td>
+
                           <td className="px-5 py-4 text-right font-semibold text-gray-900">
                             {formatCurrency(item.revenue)}
                           </td>
