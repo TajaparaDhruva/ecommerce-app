@@ -43,6 +43,10 @@ export default function OrderDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionMessage, setActionMessage] = useState("");
+  const [actionError, setActionError] = useState("");
+
   useEffect(() => {
     if (!cartId || !params.orderNumber) {
       setLoading(false);
@@ -76,6 +80,53 @@ export default function OrderDetailsPage() {
 
     fetchOrder();
   }, [cartId, params.orderNumber]);
+
+  const handleOrderAction = async (action: "cancel" | "return") => {
+    if (!cartId || !order) return;
+
+    const confirmed = window.confirm(
+      action === "cancel"
+        ? "Are you sure you want to cancel this order?"
+        : "Are you sure you want to request a return?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setActionLoading(true);
+      setActionMessage("");
+      setActionError("");
+
+      const response = await fetch(
+        `/api/orders/${encodeURIComponent(order.orderNumber)}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            cartId,
+            action,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to process request.");
+      }
+
+      setOrder(data.order);
+      setActionMessage(data.message);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Something went wrong."
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -270,6 +321,52 @@ export default function OrderDetailsPage() {
             </div>
           </section>
         </div>
+
+        <section className="mt-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-bold text-gray-900">
+            Order Actions
+          </h2>
+
+          {actionMessage && (
+            <p className="mt-4 rounded-xl bg-green-50 p-4 text-sm font-medium text-green-700">
+              {actionMessage}
+            </p>
+          )}
+
+          {actionError && (
+            <p className="mt-4 rounded-xl bg-red-50 p-4 text-sm font-medium text-red-600">
+              {actionError}
+            </p>
+          )}
+
+          {["Placed", "Processing"].includes(order.orderStatus) && (
+            <button
+              onClick={() => handleOrderAction("cancel")}
+              disabled={actionLoading}
+              className="mt-5 rounded-xl bg-red-500 px-6 py-3 font-bold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {actionLoading ? "Please wait..." : "Cancel Order"}
+            </button>
+          )}
+
+          {order.orderStatus === "Delivered" && (
+            <button
+              onClick={() => handleOrderAction("return")}
+              disabled={actionLoading}
+              className="mt-5 rounded-xl bg-orange-500 px-6 py-3 font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {actionLoading ? "Please wait..." : "Request Return"}
+            </button>
+          )}
+
+          {["Cancelled", "Return Requested", "Returned"].includes(
+            order.orderStatus
+          ) && (
+            <p className="mt-4 text-sm text-gray-500">
+              No further actions are available for this order.
+            </p>
+          )}
+        </section>
 
         <div className="mt-8 text-center">
           <Link
