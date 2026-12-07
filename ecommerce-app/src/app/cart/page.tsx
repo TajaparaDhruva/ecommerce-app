@@ -55,7 +55,6 @@ export default function CartPage() {
 
         <div className="mt-10 grid gap-8 lg:grid-cols-3">
 
-          {/* Cart Items */}
           <div className="space-y-5 lg:col-span-2">
 
             {items.map((item) => (
@@ -120,7 +119,6 @@ export default function CartPage() {
 
           </div>
 
-          {/* Order Summary */}
           <aside className="h-fit rounded-2xl bg-white p-6 shadow-sm">
             <h2 className="text-xl font-bold">
               Order Summary
