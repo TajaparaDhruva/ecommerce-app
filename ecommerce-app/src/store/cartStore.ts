@@ -3,76 +3,178 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Product } from "@/lib/data/products";
+import { Product } from "@/lib/data/products";
 
-type CartItem = Product & {
+export type CartItem = Product & {
   quantity: number;
 };
 
-type CartStore = {
+type CartState = {
+  cartId: string;
   items: CartItem[];
-  addToCart: (product: Product) => void;
-  removeFromCart: (id: number) => void;
-  increaseQuantity: (id: number) => void;
-  decreaseQuantity: (id: number) => void;
-  clearCart: () => void;
+  loading: boolean;
+  addToCart: (product: Product) => Promise<void>;
+  loadCart: () => Promise<void>;
+  updateQuantity: (productId: number, quantity: number) => Promise<void>;
+  removeFromCart: (productId: number) => Promise<void>;
+  clearCart: () => Promise<void>;
 };
 
-export const useCartStore = create<CartStore>()(
-  persist(
-    (set) => ({
-      items: [],
+type CartResponse = {
+  success: boolean;
+  message?: string;
+  cart?: {
+    items: {
+      product: Product;
+      quantity: number;
+    }[];
+  };
+};
 
-      addToCart: (product) =>
-        set((state) => {
-          const existingItem = state.items.find(
-            (item) => item.id === product.id
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => ({
+      cartId: "",
+      items: [],
+      loading: false,
+
+      loadCart: async () => {
+        const { cartId } = get();
+
+        if (!cartId) return;
+
+        set({ loading: true });
+
+        try {
+          const response = await fetch(
+            `/api/cart?cartId=${encodeURIComponent(cartId)}`
           );
 
-          if (existingItem) {
-            return {
-              items: state.items.map((item) =>
-                item.id === product.id
-                  ? { ...item, quantity: item.quantity + 1 }
-                  : item
-              ),
-            };
+          const data: CartResponse = await response.json();
+
+          if (!response.ok || !data.success) {
+            throw new Error(data.message || "Failed to load cart");
           }
 
-          return {
-            items: [...state.items, { ...product, quantity: 1 }],
-          };
-        }),
+          const items = (data.cart?.items || []).map((item) => ({
+            ...item.product,
+            quantity: item.quantity,
+          }));
 
-      removeFromCart: (id) =>
-        set((state) => ({
-          items: state.items.filter((item) => item.id !== id),
-        })),
+          set({ items });
+        } finally {
+          set({ loading: false });
+        }
+      },
 
-      increaseQuantity: (id) =>
-        set((state) => ({
-          items: state.items.map((item) =>
-            item.id === id
-              ? { ...item, quantity: item.quantity + 1 }
-              : item
-          ),
-        })),
+      addToCart: async (product) => {
+        let { cartId } = get();
 
-      decreaseQuantity: (id) =>
-        set((state) => ({
-          items: state.items
-            .map((item) =>
-              item.id === id
-                ? { ...item, quantity: item.quantity - 1 }
-                : item
-            )
-            .filter((item) => item.quantity > 0),
-        })),
+        if (!cartId) {
+          cartId = crypto.randomUUID();
+          set({ cartId });
+        }
 
-      clearCart: () => set({ items: [] }),
+        const response = await fetch("/api/cart", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            cartId,
+            productId: product.id,
+            quantity: 1,
+          }),
+        });
+
+        const data: CartResponse = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Failed to add product");
+        }
+
+        await get().loadCart();
+      },
+
+      updateQuantity: async (productId, quantity) => {
+        const { cartId } = get();
+
+        if (!cartId || quantity < 1) return;
+
+        const response = await fetch("/api/cart", {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            cartId,
+            productId,
+            quantity,
+          }),
+        });
+
+        const data: CartResponse = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Failed to update cart");
+        }
+
+        await get().loadCart();
+      },
+
+      removeFromCart: async (productId) => {
+        const { cartId } = get();
+
+        if (!cartId) return;
+
+        const response = await fetch("/api/cart", {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            cartId,
+            productId,
+          }),
+        });
+
+        const data: CartResponse = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Failed to remove product");
+        }
+
+        await get().loadCart();
+      },
+
+      clearCart: async () => {
+        const { cartId } = get();
+
+        if (!cartId) return;
+
+        const response = await fetch("/api/cart", {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ cartId }),
+        });
+
+        const data: CartResponse = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Failed to clear cart");
+        }
+
+        set({ items: [] });
+      },
     }),
     {
-      name: "ecommerce-cart",
+      name: "cart-storage",
+      partialize: (state) => ({
+        cartId: state.cartId,
+        items: state.items,
+      }),
     }
   )
 );
