@@ -41,6 +41,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       price,
       oldPrice,
       rating,
+      stock,
       emoji,
       color,
       description,
@@ -56,6 +57,11 @@ export async function PATCH(request: Request, context: RouteContext) {
       !Number.isFinite(Number(rating)) ||
       Number(rating) < 0 ||
       Number(rating) > 5 ||
+      stock === undefined ||
+      stock === null ||
+      stock === "" ||
+      !Number.isInteger(Number(stock)) ||
+      Number(stock) < 0 ||
       !emoji?.trim() ||
       !color?.trim() ||
       !description?.trim()
@@ -76,6 +82,7 @@ export async function PATCH(request: Request, context: RouteContext) {
         price: Number(price),
         oldPrice: Number(oldPrice),
         rating: Number(rating),
+        stock: Number(stock),
         emoji: emoji.trim(),
         color: color.trim(),
         description: description.trim(),
