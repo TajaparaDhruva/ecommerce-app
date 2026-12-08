@@ -111,6 +111,7 @@ export async function POST(request: Request) {
       emoji: emoji.trim(),
       color: color.trim(),
       description: description.trim(),
+      isActive: typeof body.isActive === "boolean" ? body.isActive : true,
     });
 
     return NextResponse.json(

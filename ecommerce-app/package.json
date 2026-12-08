@@ -6,11 +6,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "mongoose": "^9.13.2",
     "next": "16.5.0",
+    "next-auth": "^4.24.15",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zustand": "^5.1.0"

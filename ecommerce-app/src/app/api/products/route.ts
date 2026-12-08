@@ -1,5 +1,6 @@
-
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/authOptions";
 import connectDB from "@/lib/db";
 import Product from "@/models/Product";
 
@@ -7,7 +8,9 @@ export async function GET() {
   try {
     await connectDB();
 
-    const products = await Product.find().sort({
+    const products = await Product.find({
+      isActive: { $ne: false },
+    }).sort({
       createdAt: -1,
     });
 
@@ -29,9 +32,20 @@ export async function GET() {
   }
 }
 
-// POST: Add a new product
 export async function POST(request: NextRequest) {
   try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user || session.user.role !== "admin") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Admin access required",
+        },
+        { status: 403 }
+      );
+    }
+
     await connectDB();
 
     const body = await request.json();
@@ -43,6 +57,7 @@ export async function POST(request: NextRequest) {
       price,
       oldPrice,
       rating,
+      stock = 0,
       emoji,
       color,
       description,
@@ -84,9 +99,11 @@ export async function POST(request: NextRequest) {
       price,
       oldPrice,
       rating,
+      stock,
       emoji,
       color,
       description,
+      isActive: true,
     });
 
     return NextResponse.json(

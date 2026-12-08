@@ -1,4 +1,3 @@
-
 "use client";
 
 import { create } from "zustand";
@@ -9,27 +8,44 @@ export type CartItem = Product & {
   quantity: number;
 };
 
+type CartResponse = {
+  success: boolean;
+  message?: string;
+  cart?: {
+    cartId?: string;
+    items: {
+      product: Product | null;
+      quantity: number;
+    }[];
+  };
+};
+
 type CartState = {
   cartId: string;
   items: CartItem[];
   loading: boolean;
   addToCart: (product: Product) => Promise<void>;
-  loadCart: () => Promise<void>;
+  loadCart: (isAuthenticated?: boolean) => Promise<void>;
+  syncCart: () => Promise<void>;
   updateQuantity: (productId: number, quantity: number) => Promise<void>;
   removeFromCart: (productId: number) => Promise<void>;
   clearCart: () => Promise<void>;
+  resetLocalCart: () => void;
 };
 
-type CartResponse = {
-  success: boolean;
-  message?: string;
-  cart?: {
-    items: {
-      product: Product;
-      quantity: number;
-    }[];
-  };
-};
+function mapCartItems(
+  items?: { product: Product | null; quantity: number }[]
+): CartItem[] {
+  return (items || [])
+    .filter(
+      (item): item is { product: Product; quantity: number } =>
+        Boolean(item.product)
+    )
+    .map((item) => ({
+      ...item.product,
+      quantity: item.quantity,
+    }));
+}
 
 export const useCartStore = create<CartState>()(
   persist(
@@ -38,17 +54,16 @@ export const useCartStore = create<CartState>()(
       items: [],
       loading: false,
 
-      loadCart: async () => {
+      loadCart: async (isAuthenticated = false) => {
         const { cartId } = get();
 
-        if (!cartId) return;
+        if (!cartId && !isAuthenticated) return;
 
         set({ loading: true });
 
         try {
-          const response = await fetch(
-            `/api/cart?cartId=${encodeURIComponent(cartId)}`
-          );
+          const query = cartId ? `?cartId=${encodeURIComponent(cartId)}` : "";
+          const response = await fetch(`/api/cart${query}`);
 
           const data: CartResponse = await response.json();
 
@@ -56,12 +71,39 @@ export const useCartStore = create<CartState>()(
             throw new Error(data.message || "Failed to load cart");
           }
 
-          const items = (data.cart?.items || []).map((item) => ({
-            ...item.product,
-            quantity: item.quantity,
-          }));
+          set({
+            cartId: data.cart?.cartId || cartId,
+            items: mapCartItems(data.cart?.items),
+          });
+        } finally {
+          set({ loading: false });
+        }
+      },
 
-          set({ items });
+      syncCart: async () => {
+        const { cartId } = get();
+
+        set({ loading: true });
+
+        try {
+          const response = await fetch("/api/cart/sync", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ cartId }),
+          });
+
+          const data: CartResponse = await response.json();
+
+          if (!response.ok || !data.success) {
+            throw new Error(data.message || "Failed to sync cart");
+          }
+
+          set({
+            cartId: data.cart?.cartId || cartId,
+            items: mapCartItems(data.cart?.items),
+          });
         } finally {
           set({ loading: false });
         }
@@ -93,7 +135,10 @@ export const useCartStore = create<CartState>()(
           throw new Error(data.message || "Failed to add product");
         }
 
-        await get().loadCart();
+        set({
+          cartId: data.cart?.cartId || cartId,
+          items: mapCartItems(data.cart?.items),
+        });
       },
 
       updateQuantity: async (productId, quantity) => {
@@ -119,7 +164,10 @@ export const useCartStore = create<CartState>()(
           throw new Error(data.message || "Failed to update cart");
         }
 
-        await get().loadCart();
+        set({
+          cartId: data.cart?.cartId || cartId,
+          items: mapCartItems(data.cart?.items),
+        });
       },
 
       removeFromCart: async (productId) => {
@@ -144,7 +192,10 @@ export const useCartStore = create<CartState>()(
           throw new Error(data.message || "Failed to remove product");
         }
 
-        await get().loadCart();
+        set({
+          cartId: data.cart?.cartId || cartId,
+          items: mapCartItems(data.cart?.items),
+        });
       },
 
       clearCart: async () => {
@@ -167,6 +218,10 @@ export const useCartStore = create<CartState>()(
         }
 
         set({ items: [] });
+      },
+
+      resetLocalCart: () => {
+        set({ cartId: "", items: [] });
       },
     }),
     {

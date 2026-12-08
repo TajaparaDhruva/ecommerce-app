@@ -1,5 +1,14 @@
-
 import mongoose, { Schema, models, model } from "mongoose";
+
+const ORDER_STATUSES = [
+  "Placed",
+  "Processing",
+  "Shipped",
+  "Delivered",
+  "Cancelled",
+  "Return Requested",
+  "Returned",
+];
 
 const orderSchema = new Schema(
   {
@@ -11,6 +20,11 @@ const orderSchema = new Schema(
     cartId: {
       type: String,
       required: true,
+    },
+    user: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      index: true,
     },
     customer: {
       name: {
@@ -90,16 +104,38 @@ const orderSchema = new Schema(
     },
     orderStatus: {
       type: String,
-      enum: [
-        "Placed",
-        "Processing",
-        "Shipped",
-        "Delivered",
-        "Cancelled",
-        "Return Requested",
-        "Returned",
-      ],
+      enum: ORDER_STATUSES,
       default: "Placed",
+    },
+    statusHistory: [
+      {
+        status: {
+          type: String,
+          enum: ORDER_STATUSES,
+          required: true,
+        },
+        changedAt: {
+          type: Date,
+          default: Date.now,
+        },
+        reason: {
+          type: String,
+          trim: true,
+        },
+      },
+    ],
+    cancelReason: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    returnReason: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    deliveredAt: {
+      type: Date,
     },
     stockRestored: {
       type: Boolean,

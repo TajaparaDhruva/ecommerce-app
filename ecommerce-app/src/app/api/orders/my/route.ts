@@ -1,22 +1,23 @@
-
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/authOptions";
 import connectDB from "@/lib/db";
 import Order from "@/models/Order";
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    await connectDB();
+    const session = await getServerSession(authOptions);
 
-    const cartId = request.nextUrl.searchParams.get("cartId");
-
-    if (!cartId) {
+    if (!session?.user?.id) {
       return NextResponse.json(
-        { message: "Cart ID is required." },
-        { status: 400 }
+        { message: "Please sign in to view your orders." },
+        { status: 401 }
       );
     }
 
-    const orders = await Order.find({ cartId })
+    await connectDB();
+
+    const orders = await Order.find({ user: session.user.id })
       .sort({ createdAt: -1 })
       .lean();
 

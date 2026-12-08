@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import Product from "@/models/Product";
@@ -31,6 +30,7 @@ export async function GET(
 
     const product = await Product.findOne({
       id: productId,
+      isActive: { $ne: false },
     });
 
     if (!product) {

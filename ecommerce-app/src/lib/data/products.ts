@@ -11,6 +11,7 @@ export type Product = {
   color: string;
   description: string;
   stock?: number;
+  isActive?: boolean;
 };
 
 export const products: Product[] = [

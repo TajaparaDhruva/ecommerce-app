@@ -16,6 +16,7 @@ interface Product {
   emoji: string;
   color: string;
   description: string;
+  isActive?: boolean;
 }
 
 interface ProductForm {
@@ -29,6 +30,7 @@ interface ProductForm {
   emoji: string;
   color: string;
   description: string;
+  isActive?: boolean;
 }
 
 const emptyForm: ProductForm = {
@@ -190,6 +192,36 @@ export default function AdminProductsPage() {
 
       if (editingId === product.id) {
         resetForm();
+      }
+
+      setMessage(result.message);
+      await fetchProducts();
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Something went wrong"
+      );
+    }
+  }
+
+  async function handleToggleActive(product: Product) {
+    const currentlyActive = product.isActive !== false;
+
+    setMessage("");
+    setError("");
+
+    try {
+      const response = await fetch(`/api/admin/products/${product.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ isActive: !currentlyActive }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to update product status");
       }
 
       setMessage(result.message);
@@ -524,9 +556,22 @@ export default function AdminProductsPage() {
                               <p className="font-semibold text-gray-900">
                                 {product.name}
                               </p>
-                              <p className="text-xs text-gray-400">
-                                ID: {product.id}
-                              </p>
+                              <div className="mt-1 flex items-center gap-2">
+                                <p className="text-xs text-gray-400">
+                                  ID: {product.id}
+                                </p>
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                    product.isActive !== false
+                                      ? "bg-green-50 text-green-700"
+                                      : "bg-gray-100 text-gray-600"
+                                  }`}
+                                >
+                                  {product.isActive !== false
+                                    ? "Active"
+                                    : "Inactive"}
+                                </span>
+                              </div>
                             </div>
                           </div>
                         </td>
@@ -566,6 +611,15 @@ export default function AdminProductsPage() {
                               className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 hover:bg-blue-100"
                             >
                               Edit
+                            </button>
+
+                            <button
+                              onClick={() => handleToggleActive(product)}
+                              className="rounded-lg bg-yellow-50 px-3 py-2 text-xs font-semibold text-yellow-700 hover:bg-yellow-100"
+                            >
+                              {product.isActive !== false
+                                ? "Deactivate"
+                                : "Activate"}
                             </button>
 
                             <button

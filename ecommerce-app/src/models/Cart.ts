@@ -1,4 +1,3 @@
-
 import mongoose, { Schema, models, model } from "mongoose";
 
 const cartSchema = new Schema(
@@ -7,6 +6,12 @@ const cartSchema = new Schema(
       type: String,
       required: true,
       unique: true,
+    },
+    user: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      unique: true,
+      sparse: true,
     },
     items: [
       {

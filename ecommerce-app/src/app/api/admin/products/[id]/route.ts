@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
@@ -35,6 +34,33 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     const body = await request.json();
 
+    await connectDB();
+
+    if (
+      typeof body.isActive === "boolean" &&
+      Object.keys(body).length === 1
+    ) {
+      const product = await Product.findOneAndUpdate(
+        { id: productId },
+        { isActive: body.isActive },
+        { new: true, runValidators: true }
+      );
+
+      if (!product) {
+        return NextResponse.json(
+          { message: "Product not found" },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({
+        message: body.isActive
+          ? "Product activated successfully"
+          : "Product deactivated successfully",
+        product,
+      });
+    }
+
     const {
       name,
       category,
@@ -45,6 +71,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       emoji,
       color,
       description,
+      isActive,
     } = body;
 
     if (
@@ -72,21 +99,25 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    await connectDB();
+    const updateData: Record<string, unknown> = {
+      name: name.trim(),
+      category: category.trim(),
+      price: Number(price),
+      oldPrice: Number(oldPrice),
+      rating: Number(rating),
+      stock: Number(stock),
+      emoji: emoji.trim(),
+      color: color.trim(),
+      description: description.trim(),
+    };
+
+    if (typeof isActive === "boolean") {
+      updateData.isActive = isActive;
+    }
 
     const product = await Product.findOneAndUpdate(
       { id: productId },
-      {
-        name: name.trim(),
-        category: category.trim(),
-        price: Number(price),
-        oldPrice: Number(oldPrice),
-        rating: Number(rating),
-        stock: Number(stock),
-        emoji: emoji.trim(),
-        color: color.trim(),
-        description: description.trim(),
-      },
+      updateData,
       { new: true, runValidators: true }
     );
 

@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
@@ -23,6 +22,8 @@ const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
   Returned: [],
 };
 
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
 export class OrderStatusError extends Error {
   statusCode: number;
 
@@ -33,14 +34,36 @@ export class OrderStatusError extends Error {
   }
 }
 
+export function isReturnEligible(order: {
+  orderStatus: string;
+  deliveredAt?: Date | string | null;
+  updatedAt?: Date | string | null;
+  createdAt?: Date | string | null;
+}) {
+  if (order.orderStatus !== "Delivered") {
+    return false;
+  }
+
+  const referenceDate =
+    order.deliveredAt || order.updatedAt || order.createdAt;
+
+  if (!referenceDate) {
+    return false;
+  }
+
+  return Date.now() - new Date(referenceDate).getTime() <= SEVEN_DAYS_MS;
+}
+
 export async function updateOrderStatus(
   filter: Record<string, unknown>,
-  nextStatus: OrderStatus
+  nextStatus: OrderStatus,
+  options?: { reason?: string }
 ) {
   const session = await mongoose.startSession();
+  const cleanReason = options?.reason?.trim() || "";
 
   try {
-    let updatedOrder: any = null;
+    let updatedOrder: unknown = null;
 
     await session.withTransaction(async () => {
       const order = await Order.findOne(filter).session(session);
@@ -54,6 +77,13 @@ export async function updateOrderStatus(
       if (!allowedTransitions[currentStatus]?.includes(nextStatus)) {
         throw new OrderStatusError(
           "This order status change is not allowed.",
+          400
+        );
+      }
+
+      if (nextStatus === "Return Requested" && !isReturnEligible(order)) {
+        throw new OrderStatusError(
+          "Return window has expired. Returns are only allowed within 7 days of delivery.",
           400
         );
       }
@@ -81,6 +111,12 @@ export async function updateOrderStatus(
       }
 
       if (nextStatus === "Delivered") {
+        order.deliveredAt = new Date();
+
+        if (order.paymentMethod === "COD") {
+          order.paymentStatus = "Paid";
+        }
+
         await RevenueEntry.create(
           [
             {
@@ -107,6 +143,29 @@ export async function updateOrderStatus(
           { session }
         );
       }
+
+      if (nextStatus === "Cancelled" && cleanReason) {
+        order.cancelReason = cleanReason;
+      }
+
+      if (nextStatus === "Return Requested" && cleanReason) {
+        order.returnReason = cleanReason;
+      }
+
+      if (!Array.isArray(order.statusHistory) || order.statusHistory.length === 0) {
+        order.statusHistory = [
+          {
+            status: currentStatus,
+            changedAt: order.createdAt || new Date(),
+          },
+        ];
+      }
+
+      order.statusHistory.push({
+        status: nextStatus,
+        changedAt: new Date(),
+        ...(cleanReason ? { reason: cleanReason } : {}),
+      });
 
       order.orderStatus = nextStatus;
       await order.save({ session });

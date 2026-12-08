@@ -1,5 +1,6 @@
-
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/authOptions";
 import connectDB from "@/lib/db";
 import Order from "@/models/Order";
 import {
@@ -18,21 +19,22 @@ export async function GET(
   { params }: RouteContext
 ) {
   try {
-    await connectDB();
+    const session = await getServerSession(authOptions);
 
-    const { orderNumber } = await params;
-    const cartId = request.nextUrl.searchParams.get("cartId");
-
-    if (!cartId) {
+    if (!session?.user?.id) {
       return NextResponse.json(
-        { message: "Cart ID is required." },
-        { status: 400 }
+        { message: "Please sign in to view order details." },
+        { status: 401 }
       );
     }
 
+    await connectDB();
+
+    const { orderNumber } = await params;
+
     const order = await Order.findOne({
       orderNumber,
-      cartId,
+      user: session.user.id,
     }).lean();
 
     if (!order) {
@@ -58,20 +60,35 @@ export async function POST(
   { params }: RouteContext
 ) {
   try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user?.id) {
+      return NextResponse.json(
+        { message: "Please sign in to manage your order." },
+        { status: 401 }
+      );
+    }
+
     await connectDB();
 
     const { orderNumber } = await params;
     const body = await request.json();
 
-    const { cartId, action } = body;
+    const { action, reason } = body;
 
-    if (
-      typeof cartId !== "string" ||
-      !cartId.trim() ||
-      !["cancel", "return"].includes(action)
-    ) {
+    if (!["cancel", "return"].includes(action)) {
       return NextResponse.json(
         { message: "Invalid request." },
+        { status: 400 }
+      );
+    }
+
+    const cleanReason =
+      typeof reason === "string" ? reason.trim() : "";
+
+    if (cleanReason.length < 3 || cleanReason.length > 500) {
+      return NextResponse.json(
+        { message: "Please provide a reason (3 to 500 characters)." },
         { status: 400 }
       );
     }
@@ -80,8 +97,9 @@ export async function POST(
       action === "cancel" ? "Cancelled" : "Return Requested";
 
     const order = await updateOrderStatus(
-      { orderNumber, cartId },
-      nextStatus
+      { orderNumber, user: session.user.id },
+      nextStatus,
+      { reason: cleanReason }
     );
 
     return NextResponse.json(

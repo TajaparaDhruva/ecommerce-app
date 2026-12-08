@@ -1,24 +1,43 @@
-
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
+import { authOptions } from "@/lib/authOptions";
 import connectDB from "@/lib/db";
 import Cart from "@/models/Cart";
 import Product from "@/models/Product";
+
+function guestCartFilter(cartId: string) {
+  return {
+    cartId,
+    $or: [{ user: null }, { user: { $exists: false } }],
+  };
+}
 
 export async function GET(request: NextRequest) {
   try {
     await connectDB();
 
-    const cartId = request.nextUrl.searchParams.get("cartId");
+    const session = await getServerSession(authOptions);
+    const cartId = request.nextUrl.searchParams.get("cartId")?.trim() || "";
 
-    if (!cartId) {
-      return NextResponse.json(
-        { success: false, message: "Cart ID is required" },
-        { status: 400 }
+    let cart = null;
+
+    if (session?.user?.id) {
+      cart = await Cart.findOne({ user: session.user.id }).populate(
+        "items.product"
+      );
+    } else {
+      if (!cartId) {
+        return NextResponse.json(
+          { success: false, message: "Cart ID is required" },
+          { status: 400 }
+        );
+      }
+
+      cart = await Cart.findOne(guestCartFilter(cartId)).populate(
+        "items.product"
       );
     }
-
-    const cart = await Cart.findOne({ cartId }).populate("items.product");
 
     return NextResponse.json({
       success: true,
@@ -38,14 +57,14 @@ export async function POST(request: NextRequest) {
   try {
     await connectDB();
 
+    const session = await getServerSession(authOptions);
     const { cartId, productId, quantity = 1 } = await request.json();
 
     if (
-      typeof cartId !== "string" ||
-      !cartId.trim() ||
       !Number.isInteger(productId) ||
       !Number.isInteger(quantity) ||
-      quantity < 1
+      quantity < 1 ||
+      (!session?.user?.id && (typeof cartId !== "string" || !cartId.trim()))
     ) {
       return NextResponse.json(
         { success: false, message: "Invalid cart details" },
@@ -53,7 +72,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const product = await Product.findOne({ id: productId });
+    const product = await Product.findOne({
+      id: productId,
+      isActive: { $ne: false },
+    });
 
     if (!product) {
       return NextResponse.json(
@@ -74,7 +96,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let cart = await Cart.findOne({ cartId });
+    const cleanCartId =
+      typeof cartId === "string" && cartId.trim()
+        ? cartId.trim()
+        : crypto.randomUUID();
+
+    let cart = session?.user?.id
+      ? await Cart.findOne({ user: session.user.id })
+      : await Cart.findOne(guestCartFilter(cleanCartId));
 
     const existingItem = cart?.items.find(
       (item: { product: mongoose.Types.ObjectId }) =>
@@ -95,8 +124,12 @@ export async function POST(request: NextRequest) {
     }
 
     if (!cart) {
+      const existingById = await Cart.findOne({ cartId: cleanCartId });
+      const newCartId = existingById ? crypto.randomUUID() : cleanCartId;
+
       cart = await Cart.create({
-        cartId,
+        cartId: newCartId,
+        user: session?.user?.id || undefined,
         items: [{ product: product._id, quantity }],
       });
     } else {
@@ -112,13 +145,15 @@ export async function POST(request: NextRequest) {
       await cart.save();
     }
 
-    cart = await Cart.findOne({ cartId }).populate("items.product");
+    const populatedCart = await Cart.findById(cart._id).populate(
+      "items.product"
+    );
 
     return NextResponse.json(
       {
         success: true,
         message: "Product added to cart",
-        cart,
+        cart: populatedCart,
       },
       { status: 201 }
     );
@@ -136,14 +171,14 @@ export async function PATCH(request: NextRequest) {
   try {
     await connectDB();
 
+    const session = await getServerSession(authOptions);
     const { cartId, productId, quantity } = await request.json();
 
     if (
-      typeof cartId !== "string" ||
-      !cartId.trim() ||
       !Number.isInteger(productId) ||
       !Number.isInteger(quantity) ||
-      quantity < 1
+      quantity < 1 ||
+      (!session?.user?.id && (typeof cartId !== "string" || !cartId.trim()))
     ) {
       return NextResponse.json(
         { success: false, message: "Invalid cart details" },
@@ -151,7 +186,10 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const product = await Product.findOne({ id: productId });
+    const product = await Product.findOne({
+      id: productId,
+      isActive: { $ne: false },
+    });
 
     if (!product) {
       return NextResponse.json(
@@ -175,7 +213,9 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const cart = await Cart.findOne({ cartId });
+    const cart = session?.user?.id
+      ? await Cart.findOne({ user: session.user.id })
+      : await Cart.findOne(guestCartFilter(cartId.trim()));
 
     if (!cart) {
       return NextResponse.json(
@@ -199,7 +239,7 @@ export async function PATCH(request: NextRequest) {
     item.quantity = quantity;
     await cart.save();
 
-    const updatedCart = await Cart.findOne({ cartId }).populate(
+    const updatedCart = await Cart.findById(cart._id).populate(
       "items.product"
     );
 
@@ -222,16 +262,19 @@ export async function DELETE(request: NextRequest) {
   try {
     await connectDB();
 
+    const session = await getServerSession(authOptions);
     const { cartId, productId } = await request.json();
 
-    if (typeof cartId !== "string" || !cartId.trim()) {
+    if (!session?.user?.id && (typeof cartId !== "string" || !cartId.trim())) {
       return NextResponse.json(
         { success: false, message: "Cart ID is required" },
         { status: 400 }
       );
     }
 
-    const cart = await Cart.findOne({ cartId });
+    const cart = session?.user?.id
+      ? await Cart.findOne({ user: session.user.id })
+      : await Cart.findOne(guestCartFilter(cartId.trim()));
 
     if (!cart) {
       return NextResponse.json(
@@ -267,7 +310,7 @@ export async function DELETE(request: NextRequest) {
 
     await cart.save();
 
-    const updatedCart = await Cart.findOne({ cartId }).populate(
+    const updatedCart = await Cart.findById(cart._id).populate(
       "items.product"
     );
 
