@@ -1,4 +1,3 @@
-
 import mongoose, { Schema, models, model } from "mongoose";
 
 const ReviewSchema = new Schema(
@@ -7,6 +6,11 @@ const ReviewSchema = new Schema(
       type: Number,
       required: true,
       index: true,
+    },
+    user: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
     },
     customerName: {
       type: String,
@@ -28,6 +32,14 @@ const ReviewSchema = new Schema(
   },
   {
     timestamps: true,
+  }
+);
+
+ReviewSchema.index(
+  { productId: 1, user: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { user: { $exists: true } },
   }
 );
 

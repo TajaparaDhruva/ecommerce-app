@@ -4,6 +4,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { Product } from "@/lib/data/products";
 import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
@@ -24,6 +25,7 @@ type Review = {
 function ProductDetailsContent() {
   const params = useParams<{ id: string }>();
   const productId = params.id;
+  const { data: session } = useSession();
 
   const [product, setProduct] = useState<ProductWithStock | null>(null);
   const [loading, setLoading] = useState(true);
@@ -36,8 +38,9 @@ function ProductDetailsContent() {
   const [averageRating, setAverageRating] = useState(0);
   const [totalReviews, setTotalReviews] = useState(0);
   const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [canReview, setCanReview] = useState(false);
+  const [eligibilityReason, setEligibilityReason] = useState("");
 
-  const [customerName, setCustomerName] = useState("");
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -123,6 +126,8 @@ function ProductDetailsContent() {
       setReviews(data.reviews || []);
       setAverageRating(data.averageRating || 0);
       setTotalReviews(data.totalReviews || 0);
+      setCanReview(Boolean(data.canReview));
+      setEligibilityReason(data.eligibilityReason || "");
     } catch (err) {
       setReviewError(
         err instanceof Error ? err.message : "Unable to load reviews."
@@ -157,7 +162,6 @@ function ProductDetailsContent() {
         },
         body: JSON.stringify({
           productId: product.id,
-          customerName,
           rating,
           comment,
         }),
@@ -170,9 +174,13 @@ function ProductDetailsContent() {
       }
 
       setReviewMessage("Your review was submitted successfully!");
-      setCustomerName("");
       setRating(5);
       setComment("");
+      setProduct((previous) =>
+        previous && typeof data.averageRating === "number"
+          ? { ...previous, rating: data.averageRating }
+          : previous
+      );
 
       await fetchReviews();
     } catch (err) {
@@ -317,89 +325,108 @@ function ProductDetailsContent() {
                 Write a Review
               </h3>
 
-              <form onSubmit={handleSubmitReview} className="mt-6 space-y-5">
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
-                    Your Name
-                  </label>
-
-                  <input
-                    type="text"
-                    value={customerName}
-                    onChange={(event) => setCustomerName(event.target.value)}
-                    placeholder="Enter your name"
-                    maxLength={80}
-                    required
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-900 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
-                  />
+              {!session?.user ? (
+                <div className="mt-6 space-y-4">
+                  <p className="text-sm text-gray-600">
+                    Please sign in to write a review for this product.
+                  </p>
+                  <Link
+                    href="/login"
+                    className="inline-block rounded-xl bg-orange-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-600"
+                  >
+                    Sign In
+                  </Link>
                 </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
-                    Your Rating
-                  </label>
-
-                  <div className="flex gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() => setRating(star)}
-                        aria-label={`Rate ${star} out of 5`}
-                        className={`text-3xl transition hover:scale-110 ${
-                          star <= rating ? "text-yellow-400" : "text-gray-300"
-                        }`}
-                      >
-                        ★
-                      </button>
-                    ))}
+              ) : !canReview ? (
+                <div className="mt-6 space-y-3">
+                  {reviewMessage && (
+                    <p className="rounded-xl bg-green-50 p-3 text-sm text-green-700">
+                      {reviewMessage}
+                    </p>
+                  )}
+                  <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600">
+                    {eligibilityReason ||
+                      "Only verified purchasers who have received this product can review it."}
+                  </p>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmitReview} className="mt-6 space-y-5">
+                  <div>
+                    <p className="text-sm font-semibold text-gray-700">
+                      Reviewing as{" "}
+                      <span className="text-gray-900">
+                        {session.user.name || "Verified Customer"}
+                      </span>
+                    </p>
                   </div>
 
-                  <p className="mt-1 text-sm text-gray-500">
-                    {rating} out of 5 stars
-                  </p>
-                </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-gray-700">
+                      Your Rating
+                    </label>
 
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-gray-700">
-                    Your Review
-                  </label>
+                    <div className="flex gap-2">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setRating(star)}
+                          aria-label={`Rate ${star} out of 5`}
+                          className={`text-3xl transition hover:scale-110 ${
+                            star <= rating ? "text-yellow-400" : "text-gray-300"
+                          }`}
+                        >
+                          ★
+                        </button>
+                      ))}
+                    </div>
 
-                  <textarea
-                    value={comment}
-                    onChange={(event) => setComment(event.target.value)}
-                    placeholder="Write your experience with this product..."
-                    rows={5}
-                    maxLength={1000}
-                    required
-                    className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-gray-900 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
-                  />
+                    <p className="mt-1 text-sm text-gray-500">
+                      {rating} out of 5 stars
+                    </p>
+                  </div>
 
-                  <p className="mt-1 text-right text-xs text-gray-400">
-                    {comment.length}/1000
-                  </p>
-                </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-gray-700">
+                      Your Review
+                    </label>
 
-                {reviewMessage && (
-                  <p className="rounded-xl bg-green-50 p-3 text-sm text-green-700">
-                    {reviewMessage}
-                  </p>
-                )}
+                    <textarea
+                      value={comment}
+                      onChange={(event) => setComment(event.target.value)}
+                      placeholder="Write your experience with this product..."
+                      rows={5}
+                      maxLength={1000}
+                      required
+                      className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-gray-900 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                    />
 
-                {reviewError && (
-                  <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">
-                    {reviewError}
-                  </p>
-                )}
+                    <p className="mt-1 text-right text-xs text-gray-400">
+                      {comment.length}/1000
+                    </p>
+                  </div>
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full rounded-xl bg-orange-500 px-5 py-3 font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {submitting ? "Submitting..." : "Submit Review"}
-                </button>
-              </form>
+                  {reviewMessage && (
+                    <p className="rounded-xl bg-green-50 p-3 text-sm text-green-700">
+                      {reviewMessage}
+                    </p>
+                  )}
+
+                  {reviewError && (
+                    <p className="rounded-xl bg-red-50 p-3 text-sm text-red-600">
+                      {reviewError}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full rounded-xl bg-orange-500 px-5 py-3 font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {submitting ? "Submitting..." : "Submit Review"}
+                  </button>
+                </form>
+              )}
             </div>
 
             <div className="lg:col-span-2">
