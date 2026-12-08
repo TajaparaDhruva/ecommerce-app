@@ -8,6 +8,10 @@ import { Product } from "@/lib/data/products";
 import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
 
+type ProductWithStock = Product & {
+  stock?: number;
+};
+
 type Review = {
   _id: string;
   productId: number;
@@ -21,11 +25,11 @@ function ProductDetailsContent() {
   const params = useParams<{ id: string }>();
   const productId = params.id;
 
-  const [product, setProduct] = useState<Product | null>(null);
+  const [product, setProduct] = useState<ProductWithStock | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+  const [relatedProducts, setRelatedProducts] = useState<ProductWithStock[]>([]);
   const [relatedLoading, setRelatedLoading] = useState(true);
 
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -82,7 +86,7 @@ function ProductDetailsContent() {
           throw new Error(data.message || "Unable to load related products.");
         }
 
-        const related = (data.products as Product[])
+        const related = (data.products as ProductWithStock[])
           .filter(
             (item) =>
               item.category === product.category &&
@@ -211,6 +215,10 @@ function ProductDetailsContent() {
     );
   }
 
+  const stock = Number(product.stock ?? 0);
+  const isOutOfStock = stock <= 0;
+  const isLowStock = stock > 0 && stock <= 5;
+
   return (
     <main className="min-h-screen bg-gray-50 px-6 py-12">
       <div className="mx-auto max-w-6xl">
@@ -258,8 +266,35 @@ function ProductDetailsContent() {
               {product.description}
             </p>
 
+            <div className="mt-6">
+              {isOutOfStock ? (
+                <div className="inline-flex items-center rounded-full bg-red-100 px-4 py-2 text-sm font-bold text-red-700">
+                  Out of Stock
+                </div>
+              ) : isLowStock ? (
+                <div className="inline-flex items-center rounded-full bg-yellow-100 px-4 py-2 text-sm font-bold text-yellow-800">
+                  Only {stock} left in stock
+                </div>
+              ) : (
+                <div className="inline-flex items-center rounded-full bg-green-100 px-4 py-2 text-sm font-bold text-green-700">
+                  In Stock ({stock} available)
+                </div>
+              )}
+            </div>
+
             <div className="mt-8 flex flex-wrap gap-4">
-              <AddToCartButton product={product} />
+              {isOutOfStock ? (
+                <button
+                  type="button"
+                  disabled
+                  className="cursor-not-allowed rounded-xl bg-gray-300 px-6 py-3 font-bold text-gray-600"
+                >
+                  Out of Stock
+                </button>
+              ) : (
+                <AddToCartButton product={product} />
+              )}
+
               <WishlistButton product={product} />
             </div>
           </div>
@@ -512,6 +547,16 @@ function ProductDetailsContent() {
                     <p className="mt-3 text-xl font-bold text-gray-900">
                       ₹{relatedProduct.price.toLocaleString("en-IN")}
                     </p>
+
+                    {Number(relatedProduct.stock ?? 0) <= 0 ? (
+                      <p className="mt-3 font-semibold text-red-600">
+                        Out of Stock
+                      </p>
+                    ) : (
+                      <p className="mt-3 text-sm font-semibold text-green-600">
+                        {relatedProduct.stock} available
+                      </p>
+                    )}
 
                     <Link
                       href={`/products/${relatedProduct.id}`}
