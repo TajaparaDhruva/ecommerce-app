@@ -2,6 +2,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import Order from "@/models/Order";
+import {
+  OrderStatusError,
+  updateOrderStatus,
+} from "@/lib/services/orderStatus";
 
 type RouteContext = {
   params: Promise<{
@@ -61,48 +65,24 @@ export async function POST(
 
     const { cartId, action } = body;
 
-    if (!cartId || !["cancel", "return"].includes(action)) {
+    if (
+      typeof cartId !== "string" ||
+      !cartId.trim() ||
+      !["cancel", "return"].includes(action)
+    ) {
       return NextResponse.json(
         { message: "Invalid request." },
         { status: 400 }
       );
     }
 
-    const order = await Order.findOne({
-      orderNumber,
-      cartId,
-    });
+    const nextStatus =
+      action === "cancel" ? "Cancelled" : "Return Requested";
 
-    if (!order) {
-      return NextResponse.json(
-        { message: "Order not found." },
-        { status: 404 }
-      );
-    }
-
-    if (action === "cancel") {
-      if (!["Placed", "Processing"].includes(order.orderStatus)) {
-        return NextResponse.json(
-          { message: "This order can no longer be cancelled." },
-          { status: 400 }
-        );
-      }
-
-      order.orderStatus = "Cancelled";
-    }
-
-    if (action === "return") {
-      if (order.orderStatus !== "Delivered") {
-        return NextResponse.json(
-          { message: "Only delivered orders can be returned." },
-          { status: 400 }
-        );
-      }
-
-      order.orderStatus = "Return Requested";
-    }
-
-    await order.save();
+    const order = await updateOrderStatus(
+      { orderNumber, cartId },
+      nextStatus
+    );
 
     return NextResponse.json(
       {
@@ -115,6 +95,13 @@ export async function POST(
       { status: 200 }
     );
   } catch (error) {
+    if (error instanceof OrderStatusError) {
+      return NextResponse.json(
+        { message: error.message },
+        { status: error.statusCode }
+      );
+    }
+
     console.error("Order action error:", error);
 
     return NextResponse.json(

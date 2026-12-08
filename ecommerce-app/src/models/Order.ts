@@ -101,6 +101,10 @@ const orderSchema = new Schema(
       ],
       default: "Placed",
     },
+    stockRestored: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,

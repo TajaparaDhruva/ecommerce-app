@@ -1,27 +1,13 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import connectDB from "@/lib/db";
-import Order from "@/models/Order";
-
-type OrderStatus =
-  | "Placed"
-  | "Processing"
-  | "Shipped"
-  | "Delivered"
-  | "Cancelled"
-  | "Return Requested"
-  | "Returned";
-
-const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
-  Placed: ["Processing", "Cancelled"],
-  Processing: ["Shipped", "Cancelled"],
-  Shipped: ["Delivered"],
-  Delivered: ["Return Requested"],
-  Cancelled: [],
-  "Return Requested": ["Returned"],
-  Returned: [],
-};
+import {
+  OrderStatus,
+  OrderStatusError,
+  updateOrderStatus,
+} from "@/lib/services/orderStatus";
 
 export async function PATCH(
   request: NextRequest,
@@ -38,39 +24,47 @@ export async function PATCH(
     }
 
     const { orderNumber } = await params;
-    const { orderStatus } = await request.json();
+    const body = await request.json();
+    const orderStatus = body.orderStatus as OrderStatus;
 
-    await connectDB();
+    const validStatuses: OrderStatus[] = [
+      "Placed",
+      "Processing",
+      "Shipped",
+      "Delivered",
+      "Cancelled",
+      "Return Requested",
+      "Returned",
+    ];
 
-    const order = await Order.findOne({ orderNumber });
-
-    if (!order) {
+    if (!validStatuses.includes(orderStatus)) {
       return NextResponse.json(
-        { message: "Order not found" },
-        { status: 404 }
-      );
-    }
-
-    const currentStatus = order.orderStatus as OrderStatus;
-
-    if (
-      !Object.prototype.hasOwnProperty.call(allowedTransitions, orderStatus) ||
-      !allowedTransitions[currentStatus]?.includes(orderStatus)
-    ) {
-      return NextResponse.json(
-        { message: "This order status change is not allowed" },
+        { message: "Invalid order status." },
         { status: 400 }
       );
     }
 
-    order.orderStatus = orderStatus;
-    await order.save();
+    await connectDB();
+
+    const order = await updateOrderStatus(
+      { orderNumber },
+      orderStatus
+    );
 
     return NextResponse.json({
       message: "Order status updated successfully",
       order,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof OrderStatusError) {
+      return NextResponse.json(
+        { message: error.message },
+        { status: error.statusCode }
+      );
+    }
+
+    console.error("Admin order status update error:", error);
+
     return NextResponse.json(
       { message: "Failed to update order status" },
       { status: 500 }
