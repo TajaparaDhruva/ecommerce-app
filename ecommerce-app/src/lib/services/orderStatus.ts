@@ -2,6 +2,7 @@
 import mongoose from "mongoose";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
+import RevenueEntry from "@/models/RevenueEntry";
 
 export type OrderStatus =
   | "Placed"
@@ -77,6 +78,34 @@ export async function updateOrderStatus(
         }
 
         order.stockRestored = true;
+      }
+
+      if (nextStatus === "Delivered") {
+        await RevenueEntry.create(
+          [
+            {
+              order: order._id,
+              orderNumber: order.orderNumber,
+              type: "SALE",
+              amount: order.totalAmount,
+            },
+          ],
+          { session }
+        );
+      }
+
+      if (nextStatus === "Returned") {
+        await RevenueEntry.create(
+          [
+            {
+              order: order._id,
+              orderNumber: order.orderNumber,
+              type: "REFUND",
+              amount: -order.totalAmount,
+            },
+          ],
+          { session }
+        );
       }
 
       order.orderStatus = nextStatus;
