@@ -1,53 +1,46 @@
-
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { RegisterFormValues, registerSchema } from "@/lib/validations";
 
 export default function RegisterPage() {
   const router = useRouter();
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [serverError, setServerError] = useState("");
 
-  const handleRegister = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError("");
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      password: "",
+      confirmPassword: "",
+    },
+  });
 
-    if (name.trim().length < 2) {
-      setError("Name must contain at least 2 characters.");
-      return;
-    }
-
-    if (password.length < 8) {
-      setError("Password must contain at least 8 characters.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
+  const onSubmit = async (values: RegisterFormValues) => {
+    setServerError("");
 
     try {
-      setLoading(true);
-
       const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim().toLowerCase(),
-          password,
+          name: values.name.trim(),
+          email: values.email.trim().toLowerCase(),
+          password: values.password,
         }),
       });
 
@@ -59,13 +52,11 @@ export default function RegisterPage() {
 
       router.push("/login?registered=true");
     } catch (err) {
-      setError(
+      setServerError(
         err instanceof Error
           ? err.message
           : "Something went wrong. Please try again."
       );
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -120,7 +111,11 @@ export default function RegisterPage() {
               </p>
             </div>
 
-            <form onSubmit={handleRegister} className="mt-8 space-y-5">
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              noValidate
+              className="mt-8 space-y-5"
+            >
               <div>
                 <label
                   htmlFor="name"
@@ -132,15 +127,17 @@ export default function RegisterPage() {
                 <input
                   id="name"
                   type="text"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
+                  {...register("name")}
                   placeholder="Enter your full name"
                   autoComplete="name"
-                  minLength={2}
-                  maxLength={80}
-                  required
                   className="w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                 />
+
+                {errors.name && (
+                  <p className="mt-1.5 text-xs font-medium text-red-600">
+                    {errors.name.message}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -154,13 +151,17 @@ export default function RegisterPage() {
                 <input
                   id="email"
                   type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  {...register("email")}
                   placeholder="you@example.com"
                   autoComplete="email"
-                  required
                   className="w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                 />
+
+                {errors.email && (
+                  <p className="mt-1.5 text-xs font-medium text-red-600">
+                    {errors.email.message}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -175,12 +176,9 @@ export default function RegisterPage() {
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
+                    {...register("password")}
                     placeholder="Minimum 8 characters"
                     autoComplete="new-password"
-                    minLength={8}
-                    required
                     className="w-full rounded-xl border border-gray-200 px-4 py-3 pr-20 text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                   />
 
@@ -192,6 +190,12 @@ export default function RegisterPage() {
                     {showPassword ? "Hide" : "Show"}
                   </button>
                 </div>
+
+                {errors.password && (
+                  <p className="mt-1.5 text-xs font-medium text-red-600">
+                    {errors.password.message}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -206,13 +210,9 @@ export default function RegisterPage() {
                   <input
                     id="confirmPassword"
                     type={showConfirmPassword ? "text" : "password"}
-                    value={confirmPassword}
-                    onChange={(event) =>
-                      setConfirmPassword(event.target.value)
-                    }
+                    {...register("confirmPassword")}
                     placeholder="Re-enter your password"
                     autoComplete="new-password"
-                    required
                     className="w-full rounded-xl border border-gray-200 px-4 py-3 pr-20 text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                   />
 
@@ -226,20 +226,26 @@ export default function RegisterPage() {
                     {showConfirmPassword ? "Hide" : "Show"}
                   </button>
                 </div>
+
+                {errors.confirmPassword && (
+                  <p className="mt-1.5 text-xs font-medium text-red-600">
+                    {errors.confirmPassword.message}
+                  </p>
+                )}
               </div>
 
-              {error && (
+              {serverError && (
                 <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
-                  {error}
+                  {serverError}
                 </div>
               )}
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={isSubmitting}
                 className="w-full rounded-xl bg-orange-500 px-5 py-3.5 font-bold text-white shadow-lg shadow-orange-100 transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading ? "Creating Account..." : "Create Account"}
+                {isSubmitting ? "Creating Account..." : "Create Account"}
               </button>
             </form>
 

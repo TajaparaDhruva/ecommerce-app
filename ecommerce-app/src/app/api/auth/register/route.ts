@@ -1,46 +1,23 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
+import { registerApiSchema } from "@/lib/validations";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+    const parsed = registerApiSchema.safeParse(body);
 
-    const { name, email, password } = body;
-
-    if (!name || !email || !password) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { message: "Name, email and password are required" },
+        { message: parsed.error.issues[0]?.message || "Invalid input" },
         { status: 400 }
       );
     }
 
-    const cleanName = String(name).trim();
-    const cleanEmail = String(email).trim().toLowerCase();
-    const cleanPassword = String(password);
-
-    if (cleanName.length < 2) {
-      return NextResponse.json(
-        { message: "Name must contain at least 2 characters" },
-        { status: 400 }
-      );
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return NextResponse.json(
-        { message: "Please enter a valid email address" },
-        { status: 400 }
-      );
-    }
-
-    if (cleanPassword.length < 8) {
-      return NextResponse.json(
-        { message: "Password must contain at least 8 characters" },
-        { status: 400 }
-      );
-    }
+    const { name: cleanName, email: cleanEmail, password: cleanPassword } =
+      parsed.data;
 
     await connectDB();
 

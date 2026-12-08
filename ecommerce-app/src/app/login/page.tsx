@@ -1,51 +1,51 @@
-
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { LoginFormValues, loginSchema } from "@/lib/validations";
 
 export default function LoginPage() {
   const router = useRouter();
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [serverError, setServerError] = useState("");
 
-  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
 
-    setError("");
-
-    if (!email.trim() || !password) {
-      setError("Please enter your email and password.");
-      return;
-    }
+  const onSubmit = async (values: LoginFormValues) => {
+    setServerError("");
 
     try {
-      setLoading(true);
-
       const result = await signIn("credentials", {
-        email: email.trim().toLowerCase(),
-        password,
+        email: values.email.trim().toLowerCase(),
+        password: values.password,
         redirect: false,
         callbackUrl: "/",
       });
 
       if (!result || result.error) {
-        setError("Invalid email or password.");
+        setServerError("Invalid email or password.");
         return;
       }
 
       router.push(result.url || "/");
       router.refresh();
     } catch {
-      setError("Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
+      setServerError("Something went wrong. Please try again.");
     }
   };
 
@@ -100,7 +100,11 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <form onSubmit={handleLogin} className="mt-8 space-y-6">
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              noValidate
+              className="mt-8 space-y-6"
+            >
               <div>
                 <label
                   htmlFor="email"
@@ -112,13 +116,17 @@ export default function LoginPage() {
                 <input
                   id="email"
                   type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  {...register("email")}
                   placeholder="you@example.com"
                   autoComplete="email"
-                  required
                   className="w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                 />
+
+                {errors.email && (
+                  <p className="mt-1.5 text-xs font-medium text-red-600">
+                    {errors.email.message}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -135,11 +143,9 @@ export default function LoginPage() {
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
+                    {...register("password")}
                     placeholder="Enter your password"
                     autoComplete="current-password"
-                    required
                     className="w-full rounded-xl border border-gray-200 px-4 py-3 pr-20 text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                   />
 
@@ -151,26 +157,32 @@ export default function LoginPage() {
                     {showPassword ? "Hide" : "Show"}
                   </button>
                 </div>
+
+                {errors.password && (
+                  <p className="mt-1.5 text-xs font-medium text-red-600">
+                    {errors.password.message}
+                  </p>
+                )}
               </div>
 
-              {error && (
+              {serverError && (
                 <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
-                  {error}
+                  {serverError}
                 </div>
               )}
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={isSubmitting}
                 className="w-full rounded-xl bg-orange-500 px-5 py-3.5 font-bold text-white shadow-lg shadow-orange-100 transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading ? "Signing in..." : "Sign In"}
+                {isSubmitting ? "Signing in..." : "Sign In"}
               </button>
             </form>
 
             <div className="mt-8 text-center">
               <p className="text-sm text-gray-500">
-                Don't have an account?{" "}
+                Don&apos;t have an account?{" "}
                 <Link
                   href="/register"
                   className="font-bold text-orange-500 hover:text-orange-600"

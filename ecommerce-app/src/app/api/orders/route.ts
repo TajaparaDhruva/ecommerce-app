@@ -6,6 +6,7 @@ import connectDB from "@/lib/db";
 import Cart from "@/models/Cart";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
+import { checkoutSchema } from "@/lib/validations";
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,65 +25,25 @@ export async function POST(request: NextRequest) {
     await connectDB();
 
     const body = await request.json();
+    const { cartId, customer, shippingAddress, paymentMethod } = body;
 
-    const {
-      cartId,
-      customer,
-      shippingAddress,
-      paymentMethod,
-    } = body;
+    const parsed = checkoutSchema.safeParse({
+      name: customer?.name,
+      email: customer?.email,
+      phone: customer?.phone,
+      address: shippingAddress?.address,
+      city: shippingAddress?.city,
+      state: shippingAddress?.state,
+      pincode: shippingAddress?.pincode,
+    });
 
-    if (
-      !customer ||
-      typeof customer !== "object" ||
-      !shippingAddress ||
-      typeof shippingAddress !== "object"
-    ) {
+    if (!parsed.success) {
       return NextResponse.json(
         {
           success: false,
-          message: "Please provide all checkout details",
-        },
-        { status: 400 }
-      );
-    }
-
-    const requiredCustomerFields = [
-      customer.name,
-      customer.email,
-      customer.phone,
-    ];
-
-    const requiredAddressFields = [
-      shippingAddress.address,
-      shippingAddress.city,
-      shippingAddress.state,
-      shippingAddress.pincode,
-    ];
-
-    if (
-      [...requiredCustomerFields, ...requiredAddressFields].some(
-        (value) => typeof value !== "string" || !value.trim()
-      )
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "All customer and address fields are required",
-        },
-        { status: 400 }
-      );
-    }
-
-    if (
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) ||
-      !/^\d{10}$/.test(customer.phone) ||
-      !/^\d{6}$/.test(shippingAddress.pincode)
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Please provide valid email, phone and pincode",
+          message:
+            parsed.error.issues[0]?.message ||
+            "Please provide valid checkout details",
         },
         { status: 400 }
       );
@@ -97,6 +58,8 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    const validData = parsed.data;
 
     const dbSession = await mongoose.startSession();
 
@@ -184,8 +147,17 @@ export async function POST(request: NextRequest) {
               orderNumber,
               cartId: cart.cartId,
               user: session.user.id,
-              customer,
-              shippingAddress,
+              customer: {
+                name: validData.name,
+                email: validData.email,
+                phone: validData.phone,
+              },
+              shippingAddress: {
+                address: validData.address,
+                city: validData.city,
+                state: validData.state,
+                pincode: validData.pincode,
+              },
               items: orderItems,
               subtotal,
               shippingCharge,

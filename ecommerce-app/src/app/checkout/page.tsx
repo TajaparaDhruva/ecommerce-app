@@ -1,74 +1,70 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useCartStore } from "@/store/cartStore";
+import { CheckoutFormValues, checkoutSchema } from "@/lib/validations";
 
 export default function CheckoutPage() {
   const router = useRouter();
+  const { data: session } = useSession();
   const { items, cartId, loading, loadCart } = useCartStore();
 
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [serverError, setServerError] = useState("");
 
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    address: "",
-    city: "",
-    state: "",
-    pincode: "",
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm<CheckoutFormValues>({
+    resolver: zodResolver(checkoutSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      address: "",
+      city: "",
+      state: "",
+      pincode: "",
+    },
   });
 
   useEffect(() => {
-    loadCart();
-  }, [loadCart]);
+    loadCart(Boolean(session?.user));
+  }, [loadCart, session?.user]);
+
+  useEffect(() => {
+    if (session?.user?.name && !getValues("name")) {
+      setValue("name", session.user.name);
+    }
+    if (session?.user?.email && !getValues("email")) {
+      setValue("email", session.user.email);
+    }
+  }, [session?.user, getValues, setValue]);
 
   const subtotal = items.reduce(
     (total, item) => total + item.price * item.quantity,
     0
   );
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
-  };
-
   const inputClass =
     "w-full rounded-xl border border-gray-300 bg-white px-4 py-3.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100";
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setError("");
+  const onSubmit = async (values: CheckoutFormValues) => {
+    setServerError("");
 
-    if (!cartId || items.length === 0) {
-      setError("Your cart is empty.");
-      return;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      setError("Please enter a valid email address.");
-      return;
-    }
-
-    if (!/^[0-9]{10}$/.test(form.phone)) {
-      setError("Phone number must contain 10 digits.");
-      return;
-    }
-
-    if (!/^[0-9]{6}$/.test(form.pincode)) {
-      setError("Pincode must contain 6 digits.");
+    if (items.length === 0) {
+      setServerError("Your cart is empty.");
       return;
     }
 
     try {
-      setSubmitting(true);
-
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: {
@@ -77,15 +73,15 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           cartId,
           customer: {
-            name: form.name,
-            email: form.email,
-            phone: form.phone,
+            name: values.name,
+            email: values.email,
+            phone: values.phone,
           },
           shippingAddress: {
-            address: form.address,
-            city: form.city,
-            state: form.state,
-            pincode: form.pincode,
+            address: values.address,
+            city: values.city,
+            state: values.state,
+            pincode: values.pincode,
           },
           paymentMethod: "COD",
         }),
@@ -97,15 +93,15 @@ export default function CheckoutPage() {
         throw new Error(data.message || "Unable to place your order.");
       }
 
+      await loadCart(true);
+
       router.push(
         `/orders/success?orderNumber=${encodeURIComponent(data.order.orderNumber)}`
       );
     } catch (err) {
-      setError(
+      setServerError(
         err instanceof Error ? err.message : "Something went wrong."
       );
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -156,7 +152,8 @@ export default function CheckoutPage() {
 
         <div className="grid items-start gap-7 lg:grid-cols-3">
           <form
-            onSubmit={handleSubmit}
+            onSubmit={handleSubmit(onSubmit)}
+            noValidate
             className="space-y-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8 lg:col-span-2"
           >
             <section>
@@ -175,35 +172,47 @@ export default function CheckoutPage() {
               </div>
 
               <div className="grid gap-5 sm:grid-cols-2">
-                <input
-                  name="name"
-                  value={form.name}
-                  onChange={handleChange}
-                  placeholder="Full Name"
-                  required
-                  className={inputClass}
-                />
+                <div>
+                  <input
+                    {...register("name")}
+                    placeholder="Full Name"
+                    className={inputClass}
+                  />
+                  {errors.name && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600">
+                      {errors.name.message}
+                    </p>
+                  )}
+                </div>
 
-                <input
-                  name="email"
-                  type="email"
-                  value={form.email}
-                  onChange={handleChange}
-                  placeholder="Email Address"
-                  required
-                  className={inputClass}
-                />
+                <div>
+                  <input
+                    type="email"
+                    {...register("email")}
+                    placeholder="Email Address"
+                    className={inputClass}
+                  />
+                  {errors.email && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600">
+                      {errors.email.message}
+                    </p>
+                  )}
+                </div>
 
-                <input
-                  name="phone"
-                  type="tel"
-                  value={form.phone}
-                  onChange={handleChange}
-                  placeholder="10-digit Phone Number"
-                  maxLength={10}
-                  required
-                  className={`${inputClass} sm:col-span-2`}
-                />
+                <div className="sm:col-span-2">
+                  <input
+                    type="tel"
+                    {...register("phone")}
+                    placeholder="10-digit Phone Number"
+                    maxLength={10}
+                    className={inputClass}
+                  />
+                  {errors.phone && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600">
+                      {errors.phone.message}
+                    </p>
+                  )}
+                </div>
               </div>
             </section>
 
@@ -225,42 +234,58 @@ export default function CheckoutPage() {
               </div>
 
               <div className="grid gap-5 sm:grid-cols-2">
-                <input
-                  name="address"
-                  value={form.address}
-                  onChange={handleChange}
-                  placeholder="House No. / Street Address"
-                  required
-                  className={`${inputClass} sm:col-span-2`}
-                />
+                <div className="sm:col-span-2">
+                  <input
+                    {...register("address")}
+                    placeholder="House No. / Street Address"
+                    className={inputClass}
+                  />
+                  {errors.address && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600">
+                      {errors.address.message}
+                    </p>
+                  )}
+                </div>
 
-                <input
-                  name="city"
-                  value={form.city}
-                  onChange={handleChange}
-                  placeholder="City"
-                  required
-                  className={inputClass}
-                />
+                <div>
+                  <input
+                    {...register("city")}
+                    placeholder="City"
+                    className={inputClass}
+                  />
+                  {errors.city && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600">
+                      {errors.city.message}
+                    </p>
+                  )}
+                </div>
 
-                <input
-                  name="state"
-                  value={form.state}
-                  onChange={handleChange}
-                  placeholder="State"
-                  required
-                  className={inputClass}
-                />
+                <div>
+                  <input
+                    {...register("state")}
+                    placeholder="State"
+                    className={inputClass}
+                  />
+                  {errors.state && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600">
+                      {errors.state.message}
+                    </p>
+                  )}
+                </div>
 
-                <input
-                  name="pincode"
-                  value={form.pincode}
-                  onChange={handleChange}
-                  placeholder="6-digit Pincode"
-                  maxLength={6}
-                  required
-                  className={inputClass}
-                />
+                <div>
+                  <input
+                    {...register("pincode")}
+                    placeholder="6-digit Pincode"
+                    maxLength={6}
+                    className={inputClass}
+                  />
+                  {errors.pincode && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600">
+                      {errors.pincode.message}
+                    </p>
+                  )}
+                </div>
               </div>
             </section>
 
@@ -306,18 +331,18 @@ export default function CheckoutPage() {
               </div>
             </section>
 
-            {error && (
+            {serverError && (
               <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-600">
-                {error}
+                {serverError}
               </p>
             )}
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={isSubmitting}
               className="w-full rounded-xl bg-orange-500 px-6 py-4 font-bold text-white shadow-lg shadow-orange-100 transition hover:-translate-y-0.5 hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? "Placing Your Order..." : "Place Order →"}
+              {isSubmitting ? "Placing Your Order..." : "Place Order →"}
             </button>
 
             <p className="text-center text-xs text-gray-400">
