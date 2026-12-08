@@ -25,6 +25,9 @@ function ProductDetailsContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+  const [relatedLoading, setRelatedLoading] = useState(true);
+
   const [reviews, setReviews] = useState<Review[]>([]);
   const [averageRating, setAverageRating] = useState(0);
   const [totalReviews, setTotalReviews] = useState(0);
@@ -64,6 +67,39 @@ function ProductDetailsContent() {
       fetchProduct();
     }
   }, [productId]);
+
+  useEffect(() => {
+    if (!product) return;
+
+    const fetchRelatedProducts = async () => {
+      try {
+        setRelatedLoading(true);
+
+        const response = await fetch("/api/products");
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Unable to load related products.");
+        }
+
+        const related = (data.products as Product[])
+          .filter(
+            (item) =>
+              item.category === product.category &&
+              String(item.id) !== String(product.id)
+          )
+          .slice(0, 4);
+
+        setRelatedProducts(related);
+      } catch {
+        setRelatedProducts([]);
+      } finally {
+        setRelatedLoading(false);
+      }
+    };
+
+    fetchRelatedProducts();
+  }, [product]);
 
   const fetchReviews = useCallback(async () => {
     try {
@@ -416,6 +452,78 @@ function ProductDetailsContent() {
               </div>
             </div>
           </div>
+        </section>
+
+        <section className="mt-16">
+          <div className="mb-8">
+            <p className="font-semibold uppercase tracking-wider text-orange-500">
+              Keep Exploring
+            </p>
+
+            <h2 className="mt-2 text-3xl font-extrabold text-gray-900">
+              You May Also Like
+            </h2>
+
+            <p className="mt-2 text-gray-500">
+              More products from the {product.category} category.
+            </p>
+          </div>
+
+          {relatedLoading ? (
+            <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
+              <p className="text-gray-500">
+                Finding products you may like...
+              </p>
+            </div>
+          ) : relatedProducts.length === 0 ? (
+            <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
+              <p className="text-gray-500">
+                No related products available in this category yet.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {relatedProducts.map((relatedProduct) => (
+                <div
+                  key={relatedProduct._id || relatedProduct.id}
+                  className="overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                >
+                  <div
+                    className={`flex h-48 items-center justify-center ${relatedProduct.color}`}
+                  >
+                    <span className="text-7xl">
+                      {relatedProduct.emoji}
+                    </span>
+                  </div>
+
+                  <div className="p-5">
+                    <p className="text-sm font-semibold text-orange-500">
+                      {relatedProduct.category}
+                    </p>
+
+                    <h3 className="mt-2 text-lg font-bold text-gray-900">
+                      {relatedProduct.name}
+                    </h3>
+
+                    <p className="mt-2 text-yellow-500">
+                      ★ {relatedProduct.rating} / 5
+                    </p>
+
+                    <p className="mt-3 text-xl font-bold text-gray-900">
+                      ₹{relatedProduct.price.toLocaleString("en-IN")}
+                    </p>
+
+                    <Link
+                      href={`/products/${relatedProduct.id}`}
+                      className="mt-4 block rounded-xl bg-orange-500 px-4 py-3 text-center font-semibold text-white transition hover:bg-orange-600"
+                    >
+                      View Product
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </main>
