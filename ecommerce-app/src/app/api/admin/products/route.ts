@@ -21,7 +21,9 @@ export async function GET() {
 
     await connectDB();
 
-    const products = await Product.find().sort({ createdAt: -1 }).lean();
+    const products = await Product.find()
+      .sort({ createdAt: -1 })
+      .lean();
 
     return NextResponse.json({ products });
   } catch (error) {
@@ -52,6 +54,7 @@ export async function POST(request: Request) {
       price,
       oldPrice,
       rating,
+      stock,
       emoji,
       color,
       description,
@@ -69,6 +72,11 @@ export async function POST(request: Request) {
       !Number.isFinite(Number(rating)) ||
       Number(rating) < 0 ||
       Number(rating) > 5 ||
+      stock === undefined ||
+      stock === null ||
+      stock === "" ||
+      !Number.isInteger(Number(stock)) ||
+      Number(stock) < 0 ||
       !emoji?.trim() ||
       !color?.trim() ||
       !description?.trim()
@@ -99,6 +107,7 @@ export async function POST(request: Request) {
       price: Number(price),
       oldPrice: Number(oldPrice),
       rating: Number(rating),
+      stock: Number(stock),
       emoji: emoji.trim(),
       color: color.trim(),
       description: description.trim(),
