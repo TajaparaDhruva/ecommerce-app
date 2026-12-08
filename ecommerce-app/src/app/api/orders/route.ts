@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
 import connectDB from "@/lib/db";
 import Cart from "@/models/Cart";
 import Order from "@/models/Order";
@@ -18,7 +19,14 @@ export async function POST(request: NextRequest) {
       paymentMethod,
     } = body;
 
-    if (!cartId || !customer || !shippingAddress) {
+    if (
+      !cartId ||
+      typeof cartId !== "string" ||
+      !customer ||
+      typeof customer !== "object" ||
+      !shippingAddress ||
+      typeof shippingAddress !== "object"
+    ) {
       return NextResponse.json(
         {
           success: false,
@@ -79,11 +87,112 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const cart = await Cart.findOne({ cartId }).populate(
-      "items.product"
-    );
+    const session = await mongoose.startSession();
 
-    if (!cart || cart.items.length === 0) {
+    let createdOrder: any = null;
+
+    try {
+      await session.withTransaction(async () => {
+        const cart = await Cart.findOne({ cartId })
+          .session(session)
+          .populate("items.product");
+
+        if (!cart || cart.items.length === 0) {
+          throw new Error("EMPTY_CART");
+        }
+
+        const orderItems = [];
+
+        for (const item of cart.items as any[]) {
+          const product = item.product;
+          const quantity = Number(item.quantity);
+
+          if (!product) {
+            throw new Error("PRODUCT_NOT_FOUND");
+          }
+
+          if (!Number.isInteger(quantity) || quantity <= 0) {
+            throw new Error("INVALID_QUANTITY");
+          }
+
+          const stockUpdate = await Product.updateOne(
+            {
+              _id: product._id,
+              stock: { $gte: quantity },
+            },
+            {
+              $inc: { stock: -quantity },
+            },
+            { session }
+          );
+
+          if (stockUpdate.modifiedCount !== 1) {
+            throw new Error(`INSUFFICIENT_STOCK:${product.name}`);
+          }
+
+          orderItems.push({
+            product: product._id,
+            name: product.name,
+            price: product.price,
+            quantity,
+          });
+        }
+
+        const subtotal = orderItems.reduce(
+          (total, item) => total + item.price * item.quantity,
+          0
+        );
+
+        const shippingCharge = 0;
+        const totalAmount = subtotal + shippingCharge;
+
+        const orderNumber = `ORD-${Date.now()}-${Math.floor(
+          Math.random() * 1000
+        )}`;
+
+        const orders = await Order.create(
+          [
+            {
+              orderNumber,
+              cartId,
+              customer,
+              shippingAddress,
+              items: orderItems,
+              subtotal,
+              shippingCharge,
+              totalAmount,
+              paymentMethod: "COD",
+              paymentStatus: "Pending",
+              orderStatus: "Placed",
+            },
+          ],
+          { session }
+        );
+
+        createdOrder = orders[0];
+
+        cart.items = [];
+        await cart.save({ session });
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Order placed successfully",
+        order: createdOrder,
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error("Create order error:", error);
+
+    const errorMessage =
+      error instanceof Error ? error.message : "";
+
+    if (errorMessage === "EMPTY_CART") {
       return NextResponse.json(
         {
           success: false,
@@ -93,61 +202,37 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const orderItems = cart.items.map((item: any) => {
-      const product = item.product;
+    if (errorMessage === "PRODUCT_NOT_FOUND") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "A product in your cart no longer exists",
+        },
+        { status: 404 }
+      );
+    }
 
-      if (!product) {
-        throw new Error("A product in your cart no longer exists");
-      }
+    if (errorMessage === "INVALID_QUANTITY") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Your cart contains an invalid product quantity",
+        },
+        { status: 400 }
+      );
+    }
 
-      return {
-        product: product._id,
-        name: product.name,
-        price: product.price,
-        quantity: item.quantity,
-      };
-    });
+    if (errorMessage.startsWith("INSUFFICIENT_STOCK:")) {
+      const productName = errorMessage.split(":")[1];
 
-    const subtotal = orderItems.reduce(
-      (total: number, item: any) =>
-        total + item.price * item.quantity,
-      0
-    );
-
-    const shippingCharge = 0;
-    const totalAmount = subtotal + shippingCharge;
-
-    const orderNumber = `ORD-${Date.now()}-${Math.floor(
-      Math.random() * 1000
-    )}`;
-
-    const order = await Order.create({
-      orderNumber,
-      cartId,
-      customer,
-      shippingAddress,
-      items: orderItems,
-      subtotal,
-      shippingCharge,
-      totalAmount,
-      paymentMethod: "COD",
-      paymentStatus: "Pending",
-      orderStatus: "Placed",
-    });
-
-    cart.items = [];
-    await cart.save();
-
-    return NextResponse.json(
-      {
-        success: true,
-        message: "Order placed successfully",
-        order,
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error("Create order error:", error);
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Insufficient stock for ${productName}. Please update your cart.`,
+        },
+        { status: 409 }
+      );
+    }
 
     return NextResponse.json(
       {
