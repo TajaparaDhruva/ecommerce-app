@@ -5,10 +5,14 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Product } from "@/lib/data/products";
 
+interface ProductWithStock extends Product {
+  stock?: number;
+}
+
 const PRODUCTS_PER_PAGE = 8;
 
 export default function ProductsPage() {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<ProductWithStock[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -97,6 +101,27 @@ export default function ProductsPage() {
     setSortBy("default");
     setCurrentPage(1);
   };
+
+  function getStockStatus(stock: number) {
+    if (stock === 0) {
+      return {
+        label: "Out of Stock",
+        className: "bg-red-50 text-red-600",
+      };
+    }
+
+    if (stock <= 5) {
+      return {
+        label: "Low Stock",
+        className: "bg-yellow-50 text-yellow-700",
+      };
+    }
+
+    return {
+      label: "In Stock",
+      className: "bg-green-50 text-green-700",
+    };
+  }
 
   if (loading) {
     return (
@@ -266,51 +291,78 @@ export default function ProductsPage() {
             ) : (
               <>
                 <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {paginatedProducts.map((product) => (
-                    <div
-                      key={product._id || product.id}
-                      className="overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
-                    >
+                  {paginatedProducts.map((product) => {
+                    const stock = product.stock ?? 0;
+                    const stockStatus = getStockStatus(stock);
+
+                    return (
                       <div
-                        className={`flex h-56 items-center justify-center ${product.color}`}
+                        key={product._id || product.id}
+                        className="overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
                       >
-                        <span className="text-8xl">
-                          {product.emoji}
-                        </span>
-                      </div>
-
-                      <div className="p-5">
-                        <p className="text-sm font-semibold text-orange-500">
-                          {product.category}
-                        </p>
-
-                        <h2 className="mt-2 text-xl font-bold text-gray-900">
-                          {product.name}
-                        </h2>
-
-                        <p className="mt-2 text-yellow-500">
-                          ★ {product.rating} / 5
-                        </p>
-
-                        <div className="mt-4 flex items-center gap-3">
-                          <span className="text-xl font-bold text-gray-900">
-                            ₹{product.price.toLocaleString("en-IN")}
+                        <div
+                          className={`relative flex h-56 items-center justify-center ${product.color}`}
+                        >
+                          <span className="text-8xl">
+                            {product.emoji}
                           </span>
 
-                          <span className="text-sm text-gray-400 line-through">
-                            ₹{product.oldPrice.toLocaleString("en-IN")}
+                          <span
+                            className={`absolute right-3 top-3 rounded-full px-3 py-1.5 text-xs font-bold ${stockStatus.className}`}
+                          >
+                            {stockStatus.label}
                           </span>
                         </div>
 
-                        <Link
-                          href={`/products/${product.id}`}
-                          className="mt-5 block rounded-xl bg-orange-500 px-4 py-3 text-center font-semibold text-white transition hover:bg-orange-600"
-                        >
-                          View Product
-                        </Link>
+                        <div className="p-5">
+                          <p className="text-sm font-semibold text-orange-500">
+                            {product.category}
+                          </p>
+
+                          <h2 className="mt-2 text-xl font-bold text-gray-900">
+                            {product.name}
+                          </h2>
+
+                          <p className="mt-2 text-yellow-500">
+                            ★ {product.rating} / 5
+                          </p>
+
+                          <div className="mt-4 flex items-center gap-3">
+                            <span className="text-xl font-bold text-gray-900">
+                              ₹{product.price.toLocaleString("en-IN")}
+                            </span>
+
+                            <span className="text-sm text-gray-400 line-through">
+                              ₹{product.oldPrice.toLocaleString("en-IN")}
+                            </span>
+                          </div>
+
+                          <p
+                            className={`mt-3 text-sm font-semibold ${
+                              stock === 0
+                                ? "text-red-600"
+                                : stock <= 5
+                                  ? "text-yellow-700"
+                                  : "text-green-700"
+                            }`}
+                          >
+                            {stock === 0
+                              ? "Currently unavailable"
+                              : stock <= 5
+                                ? `Only ${stock} left in stock`
+                                : `${stock} units available`}
+                          </p>
+
+                          <Link
+                            href={`/products/${product.id}`}
+                            className="mt-5 block rounded-xl bg-orange-500 px-4 py-3 text-center font-semibold text-white transition hover:bg-orange-600"
+                          >
+                            View Product
+                          </Link>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 {totalPages > 1 && (
