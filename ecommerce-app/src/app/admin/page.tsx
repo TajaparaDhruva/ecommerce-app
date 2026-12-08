@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -9,6 +8,13 @@ interface DashboardStats {
   totalOrders: number;
   totalCustomers: number;
   deliveredRevenue: number;
+}
+
+interface RevenueSummary {
+  today: number;
+  yesterday: number;
+  thisWeek: number;
+  lastWeek: number;
 }
 
 interface RecentOrder {
@@ -32,6 +38,7 @@ interface StockAlert {
 
 interface DashboardData {
   stats: DashboardStats;
+  revenueSummary: RevenueSummary;
   recentOrders: RecentOrder[];
   stockAlerts: StockAlert[];
 }
@@ -43,9 +50,17 @@ const initialStats: DashboardStats = {
   deliveredRevenue: 0,
 };
 
+const initialRevenueSummary: RevenueSummary = {
+  today: 0,
+  yesterday: 0,
+  thisWeek: 0,
+  lastWeek: 0,
+};
+
 export default function AdminDashboard() {
   const [data, setData] = useState<DashboardData>({
     stats: initialStats,
+    revenueSummary: initialRevenueSummary,
     recentOrders: [],
     stockAlerts: [],
   });
@@ -64,7 +79,8 @@ export default function AdminDashboard() {
         }
 
         setData({
-          stats: result.stats,
+          stats: result.stats || initialStats,
+          revenueSummary: result.revenueSummary || initialRevenueSummary,
           recentOrders: result.recentOrders || [],
           stockAlerts: result.stockAlerts || [],
         });
@@ -141,11 +157,34 @@ export default function AdminDashboard() {
       color: "bg-green-50",
     },
     {
-      title: "Delivered Revenue",
+      title: "Net Revenue",
       value: formatCurrency(data.stats.deliveredRevenue),
       icon: "💰",
-      description: "Value of delivered orders",
+      description: "Delivered sales minus refunds",
       color: "bg-orange-50",
+    },
+  ];
+
+  const revenueCards = [
+    {
+      title: "Today's Revenue",
+      value: formatCurrency(data.revenueSummary.today),
+      description: "Net revenue today",
+    },
+    {
+      title: "Yesterday's Revenue",
+      value: formatCurrency(data.revenueSummary.yesterday),
+      description: "Net revenue yesterday",
+    },
+    {
+      title: "This Week's Revenue",
+      value: formatCurrency(data.revenueSummary.thisWeek),
+      description: "Monday to today",
+    },
+    {
+      title: "Last Week's Revenue",
+      value: formatCurrency(data.revenueSummary.lastWeek),
+      description: "Previous Monday to Sunday",
     },
   ];
 
@@ -231,6 +270,39 @@ export default function AdminDashboard() {
               </p>
             </div>
           ))}
+        </section>
+
+        <section className="mt-8">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xl font-bold text-gray-900">
+              Revenue Summary
+            </h2>
+            <Link
+              href="/admin/reports"
+              className="text-sm font-semibold text-orange-500 hover:text-orange-600"
+            >
+              Full Reports →
+            </Link>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {revenueCards.map((card) => (
+              <div
+                key={card.title}
+                className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"
+              >
+                <p className="text-sm font-medium text-gray-500">
+                  {card.title}
+                </p>
+                <h3 className="mt-3 text-2xl font-extrabold text-gray-900">
+                  {card.value}
+                </h3>
+                <p className="mt-2 text-xs text-gray-400">
+                  {card.description}
+                </p>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="mt-10 rounded-2xl border border-gray-100 bg-white shadow-sm">

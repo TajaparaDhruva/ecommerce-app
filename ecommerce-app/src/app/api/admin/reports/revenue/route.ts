@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import connectDB from "@/lib/db";
-import Order from "@/models/Order";
+import RevenueEntry from "@/models/RevenueEntry";
 
 export async function GET(request: NextRequest) {
   try {
@@ -36,9 +36,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const match: Record<string, unknown> = {
-      orderStatus: "Delivered",
-    };
+    const match: Record<string, unknown> = {};
 
     if (period !== "all") {
       match.createdAt = {
@@ -48,18 +46,21 @@ export async function GET(request: NextRequest) {
     }
 
     const [summaryResult, chartResult] = await Promise.all([
-      Order.aggregate([
+      RevenueEntry.aggregate([
         { $match: match },
         {
           $group: {
             _id: null,
-            totalRevenue: { $sum: "$totalAmount" },
-            totalOrders: { $sum: 1 },
-            averageOrderValue: { $avg: "$totalAmount" },
+            totalRevenue: { $sum: "$amount" },
+            totalOrders: {
+              $sum: {
+                $cond: [{ $eq: ["$type", "SALE"] }, 1, 0],
+              },
+            },
           },
         },
       ]),
-      Order.aggregate([
+      RevenueEntry.aggregate([
         { $match: match },
         {
           $group: {
@@ -73,18 +74,30 @@ export async function GET(request: NextRequest) {
                 timezone: "Asia/Kolkata",
               },
             },
-            revenue: { $sum: "$totalAmount" },
-            orders: { $sum: 1 },
+            revenue: { $sum: "$amount" },
+            orders: {
+              $sum: {
+                $cond: [{ $eq: ["$type", "SALE"] }, 1, 0],
+              },
+            },
           },
         },
         { $sort: { _id: 1 } },
       ]),
     ]);
 
-    const summary = summaryResult[0] || {
+    const rawSummary = summaryResult[0] || {
       totalRevenue: 0,
       totalOrders: 0,
-      averageOrderValue: 0,
+    };
+
+    const summary = {
+      totalRevenue: rawSummary.totalRevenue,
+      totalOrders: rawSummary.totalOrders,
+      averageOrderValue:
+        rawSummary.totalOrders > 0
+          ? Math.round(rawSummary.totalRevenue / rawSummary.totalOrders)
+          : 0,
     };
 
     const chartData = chartResult.map((item) => ({
