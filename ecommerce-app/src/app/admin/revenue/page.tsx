@@ -2,15 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 
 type Period = "7d" | "30d" | "12m" | "all";
 
@@ -96,6 +87,11 @@ export default function AdminRevenuePage() {
       ...item,
       displayLabel: formatLabel(item.label, period),
     })) || [];
+
+  const maxRevenue = Math.max(
+    ...chartData.map((item) => Math.max(item.revenue, 0)),
+    1
+  );
 
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-8 sm:px-6 lg:px-8">
@@ -198,55 +194,34 @@ export default function AdminRevenuePage() {
                   No delivered-order revenue found for this period.
                 </div>
               ) : (
-                <div className="h-80 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={chartData}
-                      margin={{
-                        top: 10,
-                        right: 15,
-                        left: 5,
-                        bottom: 10,
-                      }}
-                    >
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        vertical={false}
-                      />
+                <div className="overflow-x-auto">
+                  <div className="flex h-72 min-w-full items-end gap-3 border-b border-l border-gray-200 px-3 pb-2 pt-4">
+                    {chartData.map((item) => {
+                      const height = Math.max(
+                        (Math.max(item.revenue, 0) / maxRevenue) * 100,
+                        2
+                      );
 
-                      <XAxis
-                        dataKey="displayLabel"
-                        tick={{ fontSize: 12 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
+                      return (
+                        <div
+                          key={item.label}
+                          className="group flex h-full min-w-10 flex-1 flex-col items-center justify-end"
+                        >
+                          <div className="relative flex h-full w-full items-end justify-center">
+                            <div
+                              title={`${item.displayLabel}: ${formatCurrency(item.revenue)} · ${item.orders} orders`}
+                              style={{ height: `${height}%` }}
+                              className="w-full max-w-14 rounded-t-lg bg-orange-500 transition hover:bg-orange-600"
+                            />
+                          </div>
 
-                      <YAxis
-                        tickFormatter={(value: number) =>
-                          `₹${value.toLocaleString("en-IN")}`
-                        }
-                        tick={{ fontSize: 12 }}
-                        axisLine={false}
-                        tickLine={false}
-                        width={85}
-                      />
-
-                      <Tooltip
-                        formatter={(value) => [
-                          formatCurrency(Number(value)),
-                          "Revenue",
-                        ]}
-                        labelFormatter={(label) => `Period: ${label}`}
-                      />
-
-                      <Bar
-                        dataKey="revenue"
-                        fill="#f97316"
-                        radius={[6, 6, 0, 0]}
-                        maxBarSize={55}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
+                          <span className="mt-3 whitespace-nowrap text-xs text-gray-500">
+                            {item.displayLabel}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </section>

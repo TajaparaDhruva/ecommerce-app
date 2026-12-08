@@ -1,4 +1,3 @@
-
 import mongoose, { Schema, models, model } from "mongoose";
 
 const revenueEntrySchema = new Schema(
