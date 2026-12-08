@@ -1,3 +1,4 @@
+
 export type Product = {
   _id?: string;
   id: number;
@@ -9,6 +10,7 @@ export type Product = {
   emoji: string;
   color: string;
   description: string;
+  stock?: number;
 };
 
 export const products: Product[] = [
