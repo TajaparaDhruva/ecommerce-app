@@ -34,6 +34,12 @@ const productSchema = new Schema(
       min: 0,
       max: 5,
     },
+    stock: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: 0,
+    },
     emoji: {
       type: String,
       default: "📦",
