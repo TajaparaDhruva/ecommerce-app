@@ -22,9 +22,18 @@ interface RecentOrder {
   createdAt: string;
 }
 
+interface StockAlert {
+  _id: string;
+  id: number;
+  name: string;
+  category: string;
+  stock: number;
+}
+
 interface DashboardData {
   stats: DashboardStats;
   recentOrders: RecentOrder[];
+  stockAlerts: StockAlert[];
 }
 
 const initialStats: DashboardStats = {
@@ -38,6 +47,7 @@ export default function AdminDashboard() {
   const [data, setData] = useState<DashboardData>({
     stats: initialStats,
     recentOrders: [],
+    stockAlerts: [],
   });
 
   const [loading, setLoading] = useState(true);
@@ -53,7 +63,11 @@ export default function AdminDashboard() {
           throw new Error(result.message || "Failed to load dashboard");
         }
 
-        setData(result);
+        setData({
+          stats: result.stats,
+          recentOrders: result.recentOrders || [],
+          stockAlerts: result.stockAlerts || [],
+        });
       } catch (error) {
         setError(
           error instanceof Error
@@ -95,6 +109,14 @@ export default function AdminDashboard() {
         return "bg-orange-100 text-orange-700";
     }
   };
+
+  const outOfStockProducts = data.stockAlerts.filter(
+    (product) => product.stock <= 0
+  );
+
+  const lowStockProducts = data.stockAlerts.filter(
+    (product) => product.stock > 0 && product.stock <= 5
+  );
 
   const statCards = [
     {
@@ -209,6 +231,133 @@ export default function AdminDashboard() {
               </p>
             </div>
           ))}
+        </section>
+
+        <section className="mt-10 rounded-2xl border border-gray-100 bg-white shadow-sm">
+          <div className="flex flex-col justify-between gap-3 border-b border-gray-100 p-6 sm:flex-row sm:items-center">
+            <div>
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-xl font-bold text-gray-900">
+                  Stock Alerts
+                </h2>
+
+                <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">
+                  {data.stockAlerts.length} Products Need Attention
+                </span>
+              </div>
+
+              <p className="mt-1 text-sm text-gray-500">
+                Products with five or fewer units remaining
+              </p>
+            </div>
+
+            <Link
+              href="/admin/products"
+              className="text-sm font-semibold text-orange-500 hover:text-orange-600"
+            >
+              Manage Stock →
+            </Link>
+          </div>
+
+          <div className="grid gap-4 border-b border-gray-100 p-6 sm:grid-cols-2">
+            <div className="rounded-xl bg-red-50 p-5">
+              <p className="text-sm font-medium text-red-600">
+                Out of Stock
+              </p>
+
+              <h3 className="mt-2 text-3xl font-extrabold text-red-700">
+                {outOfStockProducts.length}
+              </h3>
+
+              <p className="mt-1 text-sm text-red-500">
+                Products with zero available units
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-orange-50 p-5">
+              <p className="text-sm font-medium text-orange-600">
+                Low Stock
+              </p>
+
+              <h3 className="mt-2 text-3xl font-extrabold text-orange-700">
+                {lowStockProducts.length}
+              </h3>
+
+              <p className="mt-1 text-sm text-orange-500">
+                Products with one to five units
+              </p>
+            </div>
+          </div>
+
+          {data.stockAlerts.length === 0 ? (
+            <div className="p-10 text-center">
+              <div className="text-5xl">✅</div>
+
+              <h3 className="mt-4 font-bold text-gray-800">
+                All Products Are Well Stocked
+              </h3>
+
+              <p className="mt-2 text-sm text-gray-500">
+                No products currently need restocking.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-150 text-left">
+                <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
+                  <tr>
+                    <th className="px-6 py-4 font-semibold">Product</th>
+                    <th className="px-6 py-4 font-semibold">Category</th>
+                    <th className="px-6 py-4 font-semibold">Available Stock</th>
+                    <th className="px-6 py-4 font-semibold">Status</th>
+                    <th className="px-6 py-4 font-semibold">Action</th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-gray-100">
+                  {data.stockAlerts.map((product) => (
+                    <tr
+                      key={product._id}
+                      className="transition hover:bg-gray-50"
+                    >
+                      <td className="px-6 py-4 text-sm font-bold text-gray-800">
+                        {product.name}
+                      </td>
+
+                      <td className="px-6 py-4 text-sm text-gray-600">
+                        {product.category}
+                      </td>
+
+                      <td className="px-6 py-4 text-sm font-bold text-gray-800">
+                        {product.stock}
+                      </td>
+
+                      <td className="px-6 py-4">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                            product.stock <= 0
+                              ? "bg-red-100 text-red-700"
+                              : "bg-orange-100 text-orange-700"
+                          }`}
+                        >
+                          {product.stock <= 0 ? "Out of Stock" : "Low Stock"}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-4">
+                        <Link
+                          href="/admin/products"
+                          className="text-sm font-semibold text-orange-500 hover:underline"
+                        >
+                          Update Stock →
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
 
         <section className="mt-10 rounded-2xl border border-gray-100 bg-white shadow-sm">

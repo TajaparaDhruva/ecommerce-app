@@ -33,6 +33,7 @@ export async function GET() {
       totalCustomers,
       revenueResult,
       recentOrders,
+      stockAlerts,
     ] = await Promise.all([
       Product.countDocuments(),
       Order.countDocuments(),
@@ -53,6 +54,10 @@ export async function GET() {
           "orderNumber customer.name totalAmount orderStatus createdAt"
         )
         .lean(),
+      Product.find({ stock: { $lte: 5 } })
+        .select("id name category stock")
+        .sort({ stock: 1, name: 1 })
+        .lean(),
     ]);
 
     return NextResponse.json({
@@ -63,6 +68,7 @@ export async function GET() {
         deliveredRevenue: revenueResult[0]?.total || 0,
       },
       recentOrders,
+      stockAlerts,
     });
   } catch (error) {
     console.error("Admin dashboard error:", error);
