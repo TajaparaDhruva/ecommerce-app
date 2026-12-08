@@ -5,7 +5,10 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Product } from "@/lib/data/products";
+import { ReviewFormValues, reviewSchema } from "@/lib/validations";
 import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
 
@@ -41,11 +44,26 @@ function ProductDetailsContent() {
   const [canReview, setCanReview] = useState(false);
   const [eligibilityReason, setEligibilityReason] = useState("");
 
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState("");
-  const [submitting, setSubmitting] = useState(false);
   const [reviewMessage, setReviewMessage] = useState("");
   const [reviewError, setReviewError] = useState("");
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    reset,
+    formState: { errors: reviewFormErrors, isSubmitting },
+  } = useForm<ReviewFormValues>({
+    resolver: zodResolver(reviewSchema),
+    defaultValues: {
+      rating: 5,
+      comment: "",
+    },
+  });
+
+  const rating = watch("rating");
+  const commentValue = watch("comment") || "";
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -143,15 +161,10 @@ function ProductDetailsContent() {
     }
   }, [productId, fetchReviews]);
 
-  const handleSubmitReview = async (
-    event: React.FormEvent<HTMLFormElement>
-  ) => {
-    event.preventDefault();
-
+  const handleSubmitReview = async (values: ReviewFormValues) => {
     if (!product) return;
 
     try {
-      setSubmitting(true);
       setReviewMessage("");
       setReviewError("");
 
@@ -162,8 +175,8 @@ function ProductDetailsContent() {
         },
         body: JSON.stringify({
           productId: product.id,
-          rating,
-          comment,
+          rating: values.rating,
+          comment: values.comment,
         }),
       });
 
@@ -174,8 +187,7 @@ function ProductDetailsContent() {
       }
 
       setReviewMessage("Your review was submitted successfully!");
-      setRating(5);
-      setComment("");
+      reset({ rating: 5, comment: "" });
       setProduct((previous) =>
         previous && typeof data.averageRating === "number"
           ? { ...previous, rating: data.averageRating }
@@ -187,8 +199,6 @@ function ProductDetailsContent() {
       setReviewError(
         err instanceof Error ? err.message : "Something went wrong."
       );
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -350,7 +360,11 @@ function ProductDetailsContent() {
                   </p>
                 </div>
               ) : (
-                <form onSubmit={handleSubmitReview} className="mt-6 space-y-5">
+                <form
+                  onSubmit={handleSubmit(handleSubmitReview)}
+                  noValidate
+                  className="mt-6 space-y-5"
+                >
                   <div>
                     <p className="text-sm font-semibold text-gray-700">
                       Reviewing as{" "}
@@ -370,7 +384,9 @@ function ProductDetailsContent() {
                         <button
                           key={star}
                           type="button"
-                          onClick={() => setRating(star)}
+                          onClick={() =>
+                            setValue("rating", star, { shouldValidate: true })
+                          }
                           aria-label={`Rate ${star} out of 5`}
                           className={`text-3xl transition hover:scale-110 ${
                             star <= rating ? "text-yellow-400" : "text-gray-300"
@@ -384,6 +400,11 @@ function ProductDetailsContent() {
                     <p className="mt-1 text-sm text-gray-500">
                       {rating} out of 5 stars
                     </p>
+                    {reviewFormErrors.rating && (
+                      <p className="mt-1 text-xs font-medium text-red-600">
+                        {reviewFormErrors.rating.message}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -392,18 +413,25 @@ function ProductDetailsContent() {
                     </label>
 
                     <textarea
-                      value={comment}
-                      onChange={(event) => setComment(event.target.value)}
+                      {...register("comment")}
                       placeholder="Write your experience with this product..."
                       rows={5}
                       maxLength={1000}
-                      required
                       className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-gray-900 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
                     />
 
-                    <p className="mt-1 text-right text-xs text-gray-400">
-                      {comment.length}/1000
-                    </p>
+                    <div className="mt-1 flex items-center justify-between">
+                      {reviewFormErrors.comment ? (
+                        <p className="text-xs font-medium text-red-600">
+                          {reviewFormErrors.comment.message}
+                        </p>
+                      ) : (
+                        <span />
+                      )}
+                      <p className="text-xs text-gray-400">
+                        {commentValue.length}/1000
+                      </p>
+                    </div>
                   </div>
 
                   {reviewMessage && (
@@ -420,10 +448,10 @@ function ProductDetailsContent() {
 
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={isSubmitting}
                     className="w-full rounded-xl bg-orange-500 px-5 py-3 font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {submitting ? "Submitting..." : "Submit Review"}
+                    {isSubmitting ? "Submitting..." : "Submit Review"}
                   </button>
                 </form>
               )}

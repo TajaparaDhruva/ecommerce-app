@@ -5,6 +5,7 @@ import connectDB from "@/lib/db";
 import Review from "@/models/Review";
 import Product from "@/models/Product";
 import Order from "@/models/Order";
+import { reviewSchema } from "@/lib/validations";
 
 async function recalculateProductRating(productId: number) {
   const stats = await Review.aggregate([
@@ -126,9 +127,11 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
 
     const productId = Number(body.productId);
-    const comment =
-      typeof body.comment === "string" ? body.comment.trim() : "";
-    const rating = Number(body.rating);
+    const parsed = reviewSchema.safeParse({
+      rating: Number(body.rating),
+      comment: body.comment,
+    });
+
     const customerName =
       session.user.name?.trim() ||
       (typeof body.customerName === "string"
@@ -138,17 +141,19 @@ export async function POST(request: NextRequest) {
     if (
       !Number.isInteger(productId) ||
       productId <= 0 ||
-      !Number.isInteger(rating) ||
-      rating < 1 ||
-      rating > 5 ||
-      comment.length < 3 ||
-      comment.length > 1000
+      !parsed.success
     ) {
       return NextResponse.json(
-        { message: "Please provide a valid rating (1-5) and comment (3-1000 characters)." },
+        {
+          message:
+            parsed.error?.issues[0]?.message ||
+            "Please provide a valid rating (1-5) and comment (3-1000 characters).",
+        },
         { status: 400 }
       );
     }
+
+    const { rating, comment } = parsed.data;
 
     const product = await Product.findOne({
       id: productId,

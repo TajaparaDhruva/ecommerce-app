@@ -1,8 +1,10 @@
-
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ProductFormValues, productSchema } from "@/lib/validations";
 
 interface Product {
   _id: string;
@@ -19,28 +21,14 @@ interface Product {
   isActive?: boolean;
 }
 
-interface ProductForm {
-  id: string;
-  name: string;
-  category: string;
-  price: string;
-  oldPrice: string;
-  rating: string;
-  stock: string;
-  emoji: string;
-  color: string;
-  description: string;
-  isActive?: boolean;
-}
-
-const emptyForm: ProductForm = {
-  id: "",
+const emptyForm: ProductFormValues = {
+  id: 1,
   name: "",
   category: "",
-  price: "",
-  oldPrice: "",
-  rating: "4.5",
-  stock: "10",
+  price: 0,
+  oldPrice: 0,
+  rating: 4.5,
+  stock: 10,
   emoji: "📦",
   color: "bg-orange-50",
   description: "",
@@ -48,12 +36,20 @@ const emptyForm: ProductForm = {
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [form, setForm] = useState<ProductForm>(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<ProductFormValues>({
+    resolver: zodResolver(productSchema),
+    defaultValues: emptyForm,
+  });
 
   const fetchProducts = useCallback(async () => {
     try {
@@ -68,9 +64,9 @@ export default function AdminProductsPage() {
       }
 
       setProducts(result.products || []);
-    } catch (error) {
+    } catch (err) {
       setError(
-        error instanceof Error ? error.message : "Something went wrong"
+        err instanceof Error ? err.message : "Something went wrong"
       );
     } finally {
       setLoading(false);
@@ -81,29 +77,22 @@ export default function AdminProductsPage() {
     fetchProducts();
   }, [fetchProducts]);
 
-  function updateField(field: keyof ProductForm, value: string) {
-    setForm((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
-  }
-
   function resetForm() {
-    setForm(emptyForm);
+    reset(emptyForm);
     setEditingId(null);
   }
 
   function handleEdit(product: Product) {
     setEditingId(product.id);
 
-    setForm({
-      id: String(product.id),
+    reset({
+      id: product.id,
       name: product.name,
       category: product.category,
-      price: String(product.price),
-      oldPrice: String(product.oldPrice),
-      rating: String(product.rating),
-      stock: String(product.stock ?? 0),
+      price: product.price,
+      oldPrice: product.oldPrice,
+      rating: product.rating,
+      stock: product.stock ?? 0,
       emoji: product.emoji,
       color: product.color,
       description: product.description,
@@ -118,21 +107,9 @@ export default function AdminProductsPage() {
     });
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    setSaving(true);
+  async function onSubmit(values: ProductFormValues) {
     setMessage("");
     setError("");
-
-    const productData = {
-      ...form,
-      id: Number(form.id),
-      price: Number(form.price),
-      oldPrice: Number(form.oldPrice),
-      rating: Number(form.rating),
-      stock: Number(form.stock),
-    };
 
     try {
       const response = await fetch(
@@ -144,7 +121,7 @@ export default function AdminProductsPage() {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify(productData),
+          body: JSON.stringify(values),
         }
       );
 
@@ -157,12 +134,10 @@ export default function AdminProductsPage() {
       setMessage(result.message);
       resetForm();
       await fetchProducts();
-    } catch (error) {
+    } catch (err) {
       setError(
-        error instanceof Error ? error.message : "Something went wrong"
+        err instanceof Error ? err.message : "Something went wrong"
       );
-    } finally {
-      setSaving(false);
     }
   }
 
@@ -196,9 +171,9 @@ export default function AdminProductsPage() {
 
       setMessage(result.message);
       await fetchProducts();
-    } catch (error) {
+    } catch (err) {
       setError(
-        error instanceof Error ? error.message : "Something went wrong"
+        err instanceof Error ? err.message : "Something went wrong"
       );
     }
   }
@@ -226,9 +201,9 @@ export default function AdminProductsPage() {
 
       setMessage(result.message);
       await fetchProducts();
-    } catch (error) {
+    } catch (err) {
       setError(
-        error instanceof Error ? error.message : "Something went wrong"
+        err instanceof Error ? err.message : "Something went wrong"
       );
     }
   }
@@ -303,7 +278,7 @@ export default function AdminProductsPage() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit(onSubmit)} noValidate>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               <div>
                 <label className="text-sm font-semibold text-gray-700">
@@ -312,13 +287,16 @@ export default function AdminProductsPage() {
                 <input
                   type="number"
                   min="1"
-                  required
                   disabled={editingId !== null}
-                  value={form.id}
-                  onChange={(event) => updateField("id", event.target.value)}
+                  {...register("id", { valueAsNumber: true })}
                   className={`${inputClass} disabled:cursor-not-allowed disabled:bg-gray-100`}
                   placeholder="Enter product ID"
                 />
+                {errors.id && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    {errors.id.message}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -326,12 +304,15 @@ export default function AdminProductsPage() {
                   Product Name
                 </label>
                 <input
-                  required
-                  value={form.name}
-                  onChange={(event) => updateField("name", event.target.value)}
+                  {...register("name")}
                   className={inputClass}
                   placeholder="Enter product name"
                 />
+                {errors.name && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    {errors.name.message}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -339,14 +320,15 @@ export default function AdminProductsPage() {
                   Category
                 </label>
                 <input
-                  required
-                  value={form.category}
-                  onChange={(event) =>
-                    updateField("category", event.target.value)
-                  }
+                  {...register("category")}
                   className={inputClass}
                   placeholder="Electronics, Fashion..."
                 />
+                {errors.category && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    {errors.category.message}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -357,12 +339,15 @@ export default function AdminProductsPage() {
                   type="number"
                   min="0"
                   step="0.01"
-                  required
-                  value={form.price}
-                  onChange={(event) => updateField("price", event.target.value)}
+                  {...register("price", { valueAsNumber: true })}
                   className={inputClass}
                   placeholder="1999"
                 />
+                {errors.price && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    {errors.price.message}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -373,14 +358,15 @@ export default function AdminProductsPage() {
                   type="number"
                   min="0"
                   step="0.01"
-                  required
-                  value={form.oldPrice}
-                  onChange={(event) =>
-                    updateField("oldPrice", event.target.value)
-                  }
+                  {...register("oldPrice", { valueAsNumber: true })}
                   className={inputClass}
                   placeholder="2999"
                 />
+                {errors.oldPrice && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    {errors.oldPrice.message}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -392,13 +378,14 @@ export default function AdminProductsPage() {
                   min="0"
                   max="5"
                   step="0.1"
-                  required
-                  value={form.rating}
-                  onChange={(event) =>
-                    updateField("rating", event.target.value)
-                  }
+                  {...register("rating", { valueAsNumber: true })}
                   className={inputClass}
                 />
+                {errors.rating && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    {errors.rating.message}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -409,14 +396,15 @@ export default function AdminProductsPage() {
                   type="number"
                   min="0"
                   step="1"
-                  required
-                  value={form.stock}
-                  onChange={(event) =>
-                    updateField("stock", event.target.value)
-                  }
+                  {...register("stock", { valueAsNumber: true })}
                   className={inputClass}
                   placeholder="Enter available quantity"
                 />
+                {errors.stock && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    {errors.stock.message}
+                  </p>
+                )}
                 <p className="mt-1 text-xs text-gray-400">
                   Enter 0 if the product is unavailable.
                 </p>
@@ -427,12 +415,15 @@ export default function AdminProductsPage() {
                   Emoji
                 </label>
                 <input
-                  required
-                  value={form.emoji}
-                  onChange={(event) => updateField("emoji", event.target.value)}
+                  {...register("emoji")}
                   className={inputClass}
                   placeholder="🎧"
                 />
+                {errors.emoji && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    {errors.emoji.message}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -440,12 +431,15 @@ export default function AdminProductsPage() {
                   Background Color Class
                 </label>
                 <input
-                  required
-                  value={form.color}
-                  onChange={(event) => updateField("color", event.target.value)}
+                  {...register("color")}
                   className={inputClass}
                   placeholder="bg-blue-50"
                 />
+                {errors.color && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    {errors.color.message}
+                  </p>
+                )}
               </div>
 
               <div className="sm:col-span-2 lg:col-span-1">
@@ -453,24 +447,25 @@ export default function AdminProductsPage() {
                   Description
                 </label>
                 <input
-                  required
-                  value={form.description}
-                  onChange={(event) =>
-                    updateField("description", event.target.value)
-                  }
+                  {...register("description")}
                   className={inputClass}
                   placeholder="Product description"
                 />
+                {errors.description && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    {errors.description.message}
+                  </p>
+                )}
               </div>
             </div>
 
             <div className="mt-7 flex flex-wrap gap-3">
               <button
                 type="submit"
-                disabled={saving}
+                disabled={isSubmitting}
                 className="rounded-xl bg-orange-500 px-7 py-3 font-semibold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {saving
+                {isSubmitting
                   ? "Saving..."
                   : editingId !== null
                     ? "Update Product"

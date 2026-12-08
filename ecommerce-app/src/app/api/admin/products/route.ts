@@ -1,9 +1,9 @@
-
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import connectDB from "@/lib/db";
 import Product from "@/models/Product";
+import { productSchema } from "@/lib/validations";
 
 async function checkAdmin() {
   const session = await getServerSession(authOptions);
@@ -47,42 +47,26 @@ export async function POST(request: Request) {
 
     const body = await request.json();
 
-    const {
-      id,
-      name,
-      category,
-      price,
-      oldPrice,
-      rating,
-      stock,
-      emoji,
-      color,
-      description,
-    } = body;
+    const parsed = productSchema.safeParse({
+      id: Number(body.id),
+      name: body.name,
+      category: body.category,
+      price: Number(body.price),
+      oldPrice: Number(body.oldPrice),
+      rating: Number(body.rating),
+      stock: Number(body.stock),
+      emoji: body.emoji,
+      color: body.color,
+      description: body.description,
+    });
 
-    if (
-      !Number.isInteger(Number(id)) ||
-      Number(id) <= 0 ||
-      !name?.trim() ||
-      !category?.trim() ||
-      !Number.isFinite(Number(price)) ||
-      Number(price) < 0 ||
-      !Number.isFinite(Number(oldPrice)) ||
-      Number(oldPrice) < 0 ||
-      !Number.isFinite(Number(rating)) ||
-      Number(rating) < 0 ||
-      Number(rating) > 5 ||
-      stock === undefined ||
-      stock === null ||
-      stock === "" ||
-      !Number.isInteger(Number(stock)) ||
-      Number(stock) < 0 ||
-      !emoji?.trim() ||
-      !color?.trim() ||
-      !description?.trim()
-    ) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { message: "Please provide valid product details" },
+        {
+          message:
+            parsed.error.issues[0]?.message ||
+            "Please provide valid product details",
+        },
         { status: 400 }
       );
     }
@@ -90,7 +74,7 @@ export async function POST(request: Request) {
     await connectDB();
 
     const existingProduct = await Product.findOne({
-      id: Number(id),
+      id: parsed.data.id,
     });
 
     if (existingProduct) {
@@ -101,16 +85,7 @@ export async function POST(request: Request) {
     }
 
     const product = await Product.create({
-      id: Number(id),
-      name: name.trim(),
-      category: category.trim(),
-      price: Number(price),
-      oldPrice: Number(oldPrice),
-      rating: Number(rating),
-      stock: Number(stock),
-      emoji: emoji.trim(),
-      color: color.trim(),
-      description: description.trim(),
+      ...parsed.data,
       isActive: typeof body.isActive === "boolean" ? body.isActive : true,
     });
 

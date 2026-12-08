@@ -7,6 +7,7 @@ import {
   OrderStatusError,
   updateOrderStatus,
 } from "@/lib/services/orderStatus";
+import { orderActionSchema } from "@/lib/validations";
 
 type RouteContext = {
   params: Promise<{
@@ -74,24 +75,18 @@ export async function POST(
     const { orderNumber } = await params;
     const body = await request.json();
 
-    const { action, reason } = body;
+    const parsed = orderActionSchema.safeParse(body);
 
-    if (!["cancel", "return"].includes(action)) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { message: "Invalid request." },
+        {
+          message: parsed.error.issues[0]?.message || "Invalid request.",
+        },
         { status: 400 }
       );
     }
 
-    const cleanReason =
-      typeof reason === "string" ? reason.trim() : "";
-
-    if (cleanReason.length < 3 || cleanReason.length > 500) {
-      return NextResponse.json(
-        { message: "Please provide a reason (3 to 500 characters)." },
-        { status: 400 }
-      );
-    }
+    const { action, reason: cleanReason } = parsed.data;
 
     const nextStatus =
       action === "cancel" ? "Cancelled" : "Return Requested";

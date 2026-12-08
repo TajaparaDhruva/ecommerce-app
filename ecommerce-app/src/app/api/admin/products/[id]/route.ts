@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import connectDB from "@/lib/db";
 import Product from "@/models/Product";
+import { productSchema } from "@/lib/validations";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -61,58 +62,33 @@ export async function PATCH(request: Request, context: RouteContext) {
       });
     }
 
-    const {
-      name,
-      category,
-      price,
-      oldPrice,
-      rating,
-      stock,
-      emoji,
-      color,
-      description,
-      isActive,
-    } = body;
+    const parsed = productSchema.omit({ id: true }).safeParse({
+      name: body.name,
+      category: body.category,
+      price: Number(body.price),
+      oldPrice: Number(body.oldPrice),
+      rating: Number(body.rating),
+      stock: Number(body.stock),
+      emoji: body.emoji,
+      color: body.color,
+      description: body.description,
+    });
 
-    if (
-      !name?.trim() ||
-      !category?.trim() ||
-      !Number.isFinite(Number(price)) ||
-      Number(price) < 0 ||
-      !Number.isFinite(Number(oldPrice)) ||
-      Number(oldPrice) < 0 ||
-      !Number.isFinite(Number(rating)) ||
-      Number(rating) < 0 ||
-      Number(rating) > 5 ||
-      stock === undefined ||
-      stock === null ||
-      stock === "" ||
-      !Number.isInteger(Number(stock)) ||
-      Number(stock) < 0 ||
-      !emoji?.trim() ||
-      !color?.trim() ||
-      !description?.trim()
-    ) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { message: "Please provide valid product details" },
+        {
+          message:
+            parsed.error.issues[0]?.message ||
+            "Please provide valid product details",
+        },
         { status: 400 }
       );
     }
 
-    const updateData: Record<string, unknown> = {
-      name: name.trim(),
-      category: category.trim(),
-      price: Number(price),
-      oldPrice: Number(oldPrice),
-      rating: Number(rating),
-      stock: Number(stock),
-      emoji: emoji.trim(),
-      color: color.trim(),
-      description: description.trim(),
-    };
+    const updateData: Record<string, unknown> = { ...parsed.data };
 
-    if (typeof isActive === "boolean") {
-      updateData.isActive = isActive;
+    if (typeof body.isActive === "boolean") {
+      updateData.isActive = body.isActive;
     }
 
     const product = await Product.findOneAndUpdate(
