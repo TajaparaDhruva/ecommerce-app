@@ -1,9 +1,7 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useCartStore } from "@/store/cartStore";
 
 type OrderItem = {
   name: string;
@@ -25,27 +23,17 @@ type CustomerOrder = {
 };
 
 export default function OrdersPage() {
-  const cartId = useCartStore((state) => state.cartId);
-
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!cartId) {
-      setOrders([]);
-      setLoading(false);
-      return;
-    }
-
     const fetchOrders = async () => {
       try {
         setLoading(true);
         setError("");
 
-        const response = await fetch(
-          `/api/orders/my?cartId=${encodeURIComponent(cartId)}`
-        );
+        const response = await fetch("/api/orders/my");
 
         const data = await response.json();
 
@@ -64,7 +52,7 @@ export default function OrdersPage() {
     };
 
     fetchOrders();
-  }, [cartId]);
+  }, []);
 
   if (loading) {
     return (

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -6,12 +5,17 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import { useCartStore } from "@/store/cartStore";
 
 type OrderItem = {
   name: string;
   price: number;
   quantity: number;
+};
+
+type StatusHistoryItem = {
+  status: string;
+  changedAt: string;
+  reason?: string;
 };
 
 type CustomerOrder = {
@@ -34,24 +38,31 @@ type CustomerOrder = {
   paymentMethod: string;
   paymentStatus: string;
   orderStatus: string;
+  statusHistory?: StatusHistoryItem[];
+  cancelReason?: string;
+  returnReason?: string;
+  deliveredAt?: string;
+  updatedAt?: string;
   createdAt: string;
 };
 
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
 export default function OrderDetailsPage() {
   const params = useParams<{ orderNumber: string }>();
-  const cartId = useCartStore((state) => state.cartId);
 
   const [order, setOrder] = useState<CustomerOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [reason, setReason] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [invoiceLoading, setInvoiceLoading] = useState(false);
 
   useEffect(() => {
-    if (!cartId || !params.orderNumber) {
+    if (!params.orderNumber) {
       setLoading(false);
       return;
     }
@@ -62,7 +73,7 @@ export default function OrderDetailsPage() {
         setError("");
 
         const response = await fetch(
-          `/api/orders/${encodeURIComponent(params.orderNumber)}?cartId=${encodeURIComponent(cartId)}`
+          `/api/orders/${encodeURIComponent(params.orderNumber)}`
         );
 
         const data = await response.json();
@@ -82,7 +93,7 @@ export default function OrderDetailsPage() {
     };
 
     fetchOrder();
-  }, [cartId, params.orderNumber]);
+  }, [params.orderNumber]);
 
   const handleDownloadInvoice = () => {
     if (!order) return;
@@ -268,7 +279,18 @@ export default function OrderDetailsPage() {
   };
 
   const handleOrderAction = async (action: "cancel" | "return") => {
-    if (!cartId || !order) return;
+    if (!order) return;
+
+    const cleanReason = reason.trim();
+
+    if (cleanReason.length < 3) {
+      setActionError(
+        action === "cancel"
+          ? "Please enter a cancellation reason (at least 3 characters)."
+          : "Please enter a return reason (at least 3 characters)."
+      );
+      return;
+    }
 
     const confirmed = window.confirm(
       action === "cancel"
@@ -291,8 +313,8 @@ export default function OrderDetailsPage() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            cartId,
             action,
+            reason: cleanReason,
           }),
         }
       );
@@ -304,6 +326,7 @@ export default function OrderDetailsPage() {
       }
 
       setOrder(data.order);
+      setReason("");
       setActionMessage(data.message);
     } catch (err) {
       setActionError(
@@ -345,6 +368,24 @@ export default function OrderDetailsPage() {
       </main>
     );
   }
+
+  const returnReferenceDate =
+    order.deliveredAt || order.updatedAt || order.createdAt;
+  const canReturnWithinWindow =
+    order.orderStatus === "Delivered" &&
+    Date.now() - new Date(returnReferenceDate).getTime() <= SEVEN_DAYS_MS;
+
+  const canCancel = ["Placed", "Processing"].includes(order.orderStatus);
+
+  const historyList =
+    order.statusHistory && order.statusHistory.length > 0
+      ? order.statusHistory
+      : [
+          {
+            status: order.orderStatus,
+            changedAt: order.createdAt,
+          },
+        ];
 
   return (
     <main className="min-h-screen bg-[#f8f9fc] px-4 py-12 sm:px-6">
@@ -520,8 +561,53 @@ export default function OrderDetailsPage() {
 
         <section className="mt-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
           <h2 className="text-xl font-bold text-gray-900">
+            Order Status History
+          </h2>
+
+          <div className="mt-5 space-y-3">
+            {historyList.map((entry, index) => (
+              <div
+                key={`${entry.status}-${index}`}
+                className="flex flex-col justify-between gap-2 rounded-xl border border-gray-100 bg-gray-50 p-4 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <p className="font-semibold text-gray-900">{entry.status}</p>
+                  {entry.reason && (
+                    <p className="mt-1 text-sm text-gray-600">
+                      Reason: {entry.reason}
+                    </p>
+                  )}
+                </div>
+
+                <p className="text-xs text-gray-500">
+                  {new Date(entry.changedAt).toLocaleString("en-IN", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-bold text-gray-900">
             Order Actions
           </h2>
+
+          {order.cancelReason && (
+            <p className="mt-4 rounded-xl bg-gray-50 p-4 text-sm text-gray-700">
+              <span className="font-semibold">Cancellation Reason:</span>{" "}
+              {order.cancelReason}
+            </p>
+          )}
+
+          {order.returnReason && (
+            <p className="mt-4 rounded-xl bg-gray-50 p-4 text-sm text-gray-700">
+              <span className="font-semibold">Return Reason:</span>{" "}
+              {order.returnReason}
+            </p>
+          )}
 
           {actionMessage && (
             <p className="mt-4 rounded-xl bg-green-50 p-4 text-sm font-medium text-green-700">
@@ -535,27 +621,60 @@ export default function OrderDetailsPage() {
             </p>
           )}
 
-          {["Placed", "Processing"].includes(order.orderStatus) && (
-            <button
-              onClick={() => handleOrderAction("cancel")}
-              disabled={actionLoading}
-              className="mt-5 rounded-xl bg-red-500 px-6 py-3 font-bold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {actionLoading ? "Please wait..." : "Cancel Order"}
-            </button>
+          {(canCancel || canReturnWithinWindow) && (
+            <div className="mt-5 space-y-4">
+              <div>
+                <label
+                  htmlFor="order-action-reason"
+                  className="mb-2 block text-sm font-semibold text-gray-700"
+                >
+                  {canCancel ? "Cancellation Reason" : "Return Reason"}
+                </label>
+
+                <textarea
+                  id="order-action-reason"
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  rows={3}
+                  maxLength={500}
+                  placeholder={
+                    canCancel
+                      ? "Please explain why you want to cancel this order..."
+                      : "Please explain why you want to return this order (eligible within 7 days of delivery)..."
+                  }
+                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                />
+              </div>
+
+              {canCancel && (
+                <button
+                  onClick={() => handleOrderAction("cancel")}
+                  disabled={actionLoading}
+                  className="rounded-xl bg-red-500 px-6 py-3 font-bold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {actionLoading ? "Please wait..." : "Cancel Order"}
+                </button>
+              )}
+
+              {canReturnWithinWindow && (
+                <button
+                  onClick={() => handleOrderAction("return")}
+                  disabled={actionLoading}
+                  className="rounded-xl bg-orange-500 px-6 py-3 font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {actionLoading ? "Please wait..." : "Request Return"}
+                </button>
+              )}
+            </div>
           )}
 
-          {order.orderStatus === "Delivered" && (
-            <button
-              onClick={() => handleOrderAction("return")}
-              disabled={actionLoading}
-              className="mt-5 rounded-xl bg-orange-500 px-6 py-3 font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {actionLoading ? "Please wait..." : "Request Return"}
-            </button>
+          {order.orderStatus === "Delivered" && !canReturnWithinWindow && (
+            <p className="mt-4 text-sm text-gray-500">
+              The 7-day return window for this order has expired.
+            </p>
           )}
 
-          {["Cancelled", "Return Requested", "Returned"].includes(
+          {["Shipped", "Cancelled", "Return Requested", "Returned"].includes(
             order.orderStatus
           ) && (
             <p className="mt-4 text-sm text-gray-500">
@@ -576,4 +695,3 @@ export default function OrderDetailsPage() {
     </main>
   );
 }
-  
