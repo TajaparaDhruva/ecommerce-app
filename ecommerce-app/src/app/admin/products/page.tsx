@@ -12,6 +12,7 @@ interface Product {
   price: number;
   oldPrice: number;
   rating: number;
+  stock?: number;
   emoji: string;
   color: string;
   description: string;
@@ -24,6 +25,7 @@ interface ProductForm {
   price: string;
   oldPrice: string;
   rating: string;
+  stock: string;
   emoji: string;
   color: string;
   description: string;
@@ -36,6 +38,7 @@ const emptyForm: ProductForm = {
   price: "",
   oldPrice: "",
   rating: "4.5",
+  stock: "10",
   emoji: "📦",
   color: "bg-orange-50",
   description: "",
@@ -98,6 +101,7 @@ export default function AdminProductsPage() {
       price: String(product.price),
       oldPrice: String(product.oldPrice),
       rating: String(product.rating),
+      stock: String(product.stock ?? 0),
       emoji: product.emoji,
       color: product.color,
       description: product.description,
@@ -125,6 +129,7 @@ export default function AdminProductsPage() {
       price: Number(form.price),
       oldPrice: Number(form.oldPrice),
       rating: Number(form.rating),
+      stock: Number(form.stock),
     };
 
     try {
@@ -194,6 +199,27 @@ export default function AdminProductsPage() {
         error instanceof Error ? error.message : "Something went wrong"
       );
     }
+  }
+
+  function getStockStatus(stock: number) {
+    if (stock === 0) {
+      return {
+        label: "Out of Stock",
+        className: "bg-red-50 text-red-600",
+      };
+    }
+
+    if (stock <= 5) {
+      return {
+        label: "Low Stock",
+        className: "bg-yellow-50 text-yellow-700",
+      };
+    }
+
+    return {
+      label: "In Stock",
+      className: "bg-green-50 text-green-700",
+    };
   }
 
   const inputClass =
@@ -345,6 +371,27 @@ export default function AdminProductsPage() {
 
               <div>
                 <label className="text-sm font-semibold text-gray-700">
+                  Stock Quantity
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                  value={form.stock}
+                  onChange={(event) =>
+                    updateField("stock", event.target.value)
+                  }
+                  className={inputClass}
+                  placeholder="Enter available quantity"
+                />
+                <p className="mt-1 text-xs text-gray-400">
+                  Enter 0 if the product is unavailable.
+                </p>
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700">
                   Emoji
                 </label>
                 <input
@@ -446,75 +493,92 @@ export default function AdminProductsPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left">
+              <table className="w-full min-w-[1000px] text-left">
                 <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
                   <tr>
                     <th className="px-6 py-4">Product</th>
                     <th className="px-6 py-4">Category</th>
                     <th className="px-6 py-4">Price</th>
                     <th className="px-6 py-4">Rating</th>
+                    <th className="px-6 py-4">Stock</th>
                     <th className="px-6 py-4">Actions</th>
                   </tr>
                 </thead>
 
                 <tbody className="divide-y divide-gray-100">
-                  {products.map((product) => (
-                    <tr key={product._id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={`flex h-12 w-12 items-center justify-center rounded-xl text-2xl ${product.color}`}
-                          >
-                            {product.emoji}
+                  {products.map((product) => {
+                    const stock = product.stock ?? 0;
+                    const stockStatus = getStockStatus(stock);
+
+                    return (
+                      <tr key={product._id} className="hover:bg-gray-50">
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`flex h-12 w-12 items-center justify-center rounded-xl text-2xl ${product.color}`}
+                            >
+                              {product.emoji}
+                            </div>
+
+                            <div>
+                              <p className="font-semibold text-gray-900">
+                                {product.name}
+                              </p>
+                              <p className="text-xs text-gray-400">
+                                ID: {product.id}
+                              </p>
+                            </div>
                           </div>
+                        </td>
 
-                          <div>
-                            <p className="font-semibold text-gray-900">
-                              {product.name}
-                            </p>
-                            <p className="text-xs text-gray-400">
-                              ID: {product.id}
-                            </p>
+                        <td className="px-6 py-4 text-sm text-gray-600">
+                          {product.category}
+                        </td>
+
+                        <td className="px-6 py-4">
+                          <p className="font-bold text-gray-900">
+                            ₹{product.price.toLocaleString("en-IN")}
+                          </p>
+                          <p className="text-xs text-gray-400 line-through">
+                            ₹{product.oldPrice.toLocaleString("en-IN")}
+                          </p>
+                        </td>
+
+                        <td className="px-6 py-4 text-sm text-yellow-600">
+                          ★ {product.rating}
+                        </td>
+
+                        <td className="px-6 py-4">
+                          <p className="font-semibold text-gray-900">
+                            {stock} units
+                          </p>
+                          <span
+                            className={`mt-1 inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${stockStatus.className}`}
+                          >
+                            {stockStatus.label}
+                          </span>
+                        </td>
+
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => handleEdit(product)}
+                              className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 hover:bg-blue-100"
+                            >
+                              Edit
+                            </button>
+
+                            <button
+                              onClick={() => handleDelete(product)}
+                              className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-100"
+                            >
+                              Delete
+                            </button>
                           </div>
-                        </div>
-                      </td>
-
-                      <td className="px-6 py-4 text-sm text-gray-600">
-                        {product.category}
-                      </td>
-
-                      <td className="px-6 py-4">
-                        <p className="font-bold text-gray-900">
-                          ₹{product.price.toLocaleString("en-IN")}
-                        </p>
-                        <p className="text-xs text-gray-400 line-through">
-                          ₹{product.oldPrice.toLocaleString("en-IN")}
-                        </p>
-                      </td>
-
-                      <td className="px-6 py-4 text-sm text-yellow-600">
-                        ★ {product.rating}
-                      </td>
-
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => handleEdit(product)}
-                            className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 hover:bg-blue-100"
-                          >
-                            Edit
-                          </button>
-
-                          <button
-                            onClick={() => handleDelete(product)}
-                            className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-100"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
