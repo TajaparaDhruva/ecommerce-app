@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
 import connectDB from "@/lib/db";
 import Cart from "@/models/Cart";
 import Product from "@/models/Product";
@@ -40,7 +41,8 @@ export async function POST(request: NextRequest) {
     const { cartId, productId, quantity = 1 } = await request.json();
 
     if (
-      !cartId ||
+      typeof cartId !== "string" ||
+      !cartId.trim() ||
       !Number.isInteger(productId) ||
       !Number.isInteger(quantity) ||
       quantity < 1
@@ -60,7 +62,37 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const availableStock = Number(product.stock ?? 0);
+
+    if (availableStock <= 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `${product.name} is out of stock`,
+        },
+        { status: 409 }
+      );
+    }
+
     let cart = await Cart.findOne({ cartId });
+
+    const existingItem = cart?.items.find(
+      (item: { product: mongoose.Types.ObjectId }) =>
+        item.product.toString() === product._id.toString()
+    );
+
+    const currentQuantity = existingItem ? existingItem.quantity : 0;
+    const requestedQuantity = currentQuantity + quantity;
+
+    if (requestedQuantity > availableStock) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Only ${availableStock} units of ${product.name} are available. You already have ${currentQuantity} in your cart.`,
+        },
+        { status: 409 }
+      );
+    }
 
     if (!cart) {
       cart = await Cart.create({
@@ -68,13 +100,8 @@ export async function POST(request: NextRequest) {
         items: [{ product: product._id, quantity }],
       });
     } else {
-      const existingItem = cart.items.find(
-        (item: { product: mongoose.Types.ObjectId }) =>
-          item.product.toString() === product._id.toString()
-      );
-
       if (existingItem) {
-        existingItem.quantity += quantity;
+        existingItem.quantity = requestedQuantity;
       } else {
         cart.items.push({
           product: product._id,
@@ -112,7 +139,8 @@ export async function PATCH(request: NextRequest) {
     const { cartId, productId, quantity } = await request.json();
 
     if (
-      !cartId ||
+      typeof cartId !== "string" ||
+      !cartId.trim() ||
       !Number.isInteger(productId) ||
       !Number.isInteger(quantity) ||
       quantity < 1
@@ -129,6 +157,21 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json(
         { success: false, message: "Product not found" },
         { status: 404 }
+      );
+    }
+
+    const availableStock = Number(product.stock ?? 0);
+
+    if (quantity > availableStock) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            availableStock <= 0
+              ? `${product.name} is out of stock`
+              : `Only ${availableStock} units of ${product.name} are available`,
+        },
+        { status: 409 }
       );
     }
 
@@ -181,7 +224,7 @@ export async function DELETE(request: NextRequest) {
 
     const { cartId, productId } = await request.json();
 
-    if (!cartId) {
+    if (typeof cartId !== "string" || !cartId.trim()) {
       return NextResponse.json(
         { success: false, message: "Cart ID is required" },
         { status: 400 }
