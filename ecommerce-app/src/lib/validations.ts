@@ -86,7 +86,7 @@ export const productSchema = z.object({
     .number({ message: "Stock must be a valid number" })
     .int("Stock must be a whole number")
     .min(0, "Stock cannot be negative"),
-  image: z.string().trim().min(1, "Product image path or URL is required"),
+  image: z.string().trim().optional(),
   color: z.string().trim().min(1, "Background color class is required"),
   description: z
     .string()

@@ -31,7 +31,7 @@ const emptyForm: ProductFormValues = {
   oldPrice: 0,
   rating: 4.5,
   stock: 10,
-  image: "/images/products/headphones.jpg",
+  image: "",
   color: "bg-orange-50",
   description: "",
 };
@@ -95,7 +95,7 @@ export default function AdminProductsPage() {
       oldPrice: product.oldPrice,
       rating: product.rating,
       stock: product.stock ?? 0,
-      image: getProductImage(product),
+      image: product.image || "",
       color: product.color,
       description: product.description,
     });
@@ -419,7 +419,7 @@ export default function AdminProductsPage() {
                 <input
                   {...register("image")}
                   className={inputClass}
-                  placeholder="/images/products/headphones.jpg"
+                  placeholder="Optional (auto-matched by product name)"
                 />
                 {errors.image && (
                   <p className="mt-1 text-xs font-medium text-red-600">

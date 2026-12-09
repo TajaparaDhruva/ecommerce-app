@@ -85,7 +85,10 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    const updateData: Record<string, unknown> = { ...parsed.data };
+    const updateData: Record<string, unknown> = {
+      ...parsed.data,
+      image: parsed.data.image || "",
+    };
 
     if (typeof body.isActive === "boolean") {
       updateData.isActive = body.isActive;

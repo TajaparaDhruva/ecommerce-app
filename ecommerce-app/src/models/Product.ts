@@ -41,7 +41,7 @@ const productSchema = new Schema(
     },
     image: {
       type: String,
-      default: "/images/products/headphones.jpg",
+      default: "",
     },
     color: {
       type: String,

@@ -24,16 +24,87 @@ const defaultProductImages: Record<number, string> = {
   8: "/images/products/sunglasses.jpg",
 };
 
-export function getProductImage(product: { id?: number; image?: string }) {
+export function getProductImage(product: {
+  id?: number;
+  name?: string;
+  category?: string;
+  image?: string;
+}) {
   if (product.image && product.image.trim()) {
     return product.image.trim();
+  }
+
+  const name = (product.name || "").toLowerCase();
+
+  if (name.includes("headphone") || name.includes("earphone") || name.includes("earbud")) {
+    return "/images/products/headphones.jpg";
+  }
+  if (name.includes("speaker") || name.includes("bluetooth")) {
+    return "/images/products/speaker.jpg";
+  }
+  if (name.includes("watch")) {
+    return "/images/products/smartwatch.jpg";
+  }
+  if (name.includes("handbag") || name.includes("purse") || name.includes("tote")) {
+    return "/images/products/handbag.jpg";
+  }
+  if (name.includes("backpack") || name.includes("bag")) {
+    return "/images/products/backpack.jpg";
+  }
+  if (
+    name.includes("dinner") ||
+    name.includes("plate") ||
+    name.includes("bowl") ||
+    name.includes("crockery") ||
+    name.includes("kitchen")
+  ) {
+    return "/images/products/dinnerset.jpg";
+  }
+  if (name.includes("t-shirt") || name.includes("tshirt") || name.includes("shirt") || name.includes("tee")) {
+    return "/images/products/tshirt.jpg";
+  }
+  if (name.includes("sneaker") || name.includes("shoe")) {
+    return "/images/products/sneakers.jpg";
+  }
+  if (name.includes("lamp") || name.includes("light")) {
+    return "/images/products/desklamp.jpg";
+  }
+  if (name.includes("football") || name.includes("soccer")) {
+    return "/images/products/football.jpg";
+  }
+  if (name.includes("sunglass")) {
+    return "/images/products/sunglasses.jpg";
+  }
+
+  const category = (product.category || "").toLowerCase();
+
+  if (category.includes("fashion")) {
+    return "/images/products/tshirt.jpg";
+  }
+  if (category.includes("kitchen")) {
+    return "/images/products/dinnerset.jpg";
+  }
+  if (category.includes("home")) {
+    return "/images/products/desklamp.jpg";
+  }
+  if (category.includes("sport")) {
+    return "/images/products/football.jpg";
+  }
+  if (category.includes("beauty")) {
+    return "/images/categories/beauty.jpg";
+  }
+  if (category.includes("accessor")) {
+    return "/images/products/sunglasses.jpg";
+  }
+  if (category.includes("electronic")) {
+    return "/images/products/electronics.jpg";
   }
 
   if (product.id && defaultProductImages[product.id]) {
     return defaultProductImages[product.id];
   }
 
-  return "/images/products/headphones.jpg";
+  return "/images/products/electronics.jpg";
 }
 
 export const products: Product[] = [

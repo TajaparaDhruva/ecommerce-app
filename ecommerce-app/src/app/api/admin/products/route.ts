@@ -86,6 +86,7 @@ export async function POST(request: Request) {
 
     const product = await Product.create({
       ...parsed.data,
+      image: parsed.data.image || "",
       isActive: typeof body.isActive === "boolean" ? body.isActive : true,
     });
 
