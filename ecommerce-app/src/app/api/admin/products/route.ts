@@ -55,7 +55,7 @@ export async function POST(request: Request) {
       oldPrice: Number(body.oldPrice),
       rating: Number(body.rating),
       stock: Number(body.stock),
-      emoji: body.emoji,
+      image: body.image,
       color: body.color,
       description: body.description,
     });

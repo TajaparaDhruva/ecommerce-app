@@ -1,8 +1,9 @@
-
 "use client";
 
 import Link from "next/link";
+import { getProductImage } from "@/lib/data/products";
 import { useWishlistStore } from "@/store/wishlistStore";
+import { HeartIcon } from "@/components/Icons";
 
 export default function WishlistPage() {
   const wishlist = useWishlistStore(
@@ -17,8 +18,9 @@ export default function WishlistPage() {
     <main className="min-h-screen bg-gray-50 px-6 py-12">
       <div className="mx-auto max-w-6xl">
 
-        <h1 className="text-3xl font-bold text-gray-900">
-          My Wishlist ❤️
+        <h1 className="flex items-center gap-3 text-3xl font-bold text-gray-900">
+          <span>My Wishlist</span>
+          <HeartIcon filled className="h-7 w-7 text-red-500" />
         </h1>
 
         <p className="mt-2 text-gray-500">
@@ -27,7 +29,9 @@ export default function WishlistPage() {
 
         {wishlist.length === 0 ? (
           <div className="mt-12 rounded-2xl bg-white p-12 text-center shadow-sm">
-            <p className="text-5xl">♡</p>
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-500">
+              <HeartIcon className="h-7 w-7" />
+            </div>
 
             <h2 className="mt-4 text-xl font-bold">
               Your Wishlist is Empty
@@ -53,11 +57,13 @@ export default function WishlistPage() {
                 className="overflow-hidden rounded-2xl bg-white shadow-sm"
               >
                 <div
-                  className={`flex h-56 items-center justify-center ${product.color}`}
+                  className={`h-56 overflow-hidden ${product.color}`}
                 >
-                  <span className="text-8xl">
-                    {product.emoji}
-                  </span>
+                  <img
+                    src={getProductImage(product)}
+                    alt={product.name}
+                    className="h-full w-full object-cover"
+                  />
                 </div>
 
                 <div className="p-5">

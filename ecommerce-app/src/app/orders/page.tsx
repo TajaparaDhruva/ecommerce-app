@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { PackageIcon } from "@/components/Icons";
 
 type OrderItem = {
   name: string;
@@ -92,7 +93,9 @@ export default function OrdersPage() {
 
         {!error && orders.length === 0 && (
           <div className="rounded-2xl border border-gray-100 bg-white px-6 py-16 text-center shadow-sm">
-            <div className="text-6xl">📦</div>
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-orange-50 text-orange-500">
+              <PackageIcon className="h-8 w-8" />
+            </div>
 
             <h2 className="mt-5 text-2xl font-bold text-gray-900">
               No Orders Yet

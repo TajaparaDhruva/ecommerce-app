@@ -2,6 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {
+  BagIcon,
+  BanknoteIcon,
+  ChartIcon,
+  CheckCircleIcon,
+  PackageIcon,
+  UsersIcon,
+} from "@/components/Icons";
 
 interface DashboardStats {
   totalProducts: number;
@@ -138,28 +146,28 @@ export default function AdminDashboard() {
     {
       title: "Total Products",
       value: data.stats.totalProducts,
-      icon: "📦",
+      icon: <PackageIcon className="h-6 w-6 text-blue-600" />,
       description: "Products in your store",
       color: "bg-blue-50",
     },
     {
       title: "Total Orders",
       value: data.stats.totalOrders,
-      icon: "🛍️",
+      icon: <BagIcon className="h-6 w-6 text-purple-600" />,
       description: "Orders received",
       color: "bg-purple-50",
     },
     {
       title: "Total Customers",
       value: data.stats.totalCustomers,
-      icon: "👥",
+      icon: <UsersIcon className="h-6 w-6 text-green-600" />,
       description: "Registered customers",
       color: "bg-green-50",
     },
     {
       title: "Net Revenue",
       value: formatCurrency(data.stats.deliveredRevenue),
-      icon: "💰",
+      icon: <BanknoteIcon className="h-6 w-6 text-orange-600" />,
       description: "Delivered sales minus refunds",
       color: "bg-orange-50",
     },
@@ -363,7 +371,9 @@ export default function AdminDashboard() {
 
           {data.stockAlerts.length === 0 ? (
             <div className="p-10 text-center">
-              <div className="text-5xl">✅</div>
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-50 text-green-600">
+                <CheckCircleIcon className="h-7 w-7" />
+              </div>
 
               <h3 className="mt-4 font-bold text-gray-800">
                 All Products Are Well Stocked
@@ -454,7 +464,9 @@ export default function AdminDashboard() {
 
           {data.recentOrders.length === 0 ? (
             <div className="p-10 text-center">
-              <div className="text-5xl">📦</div>
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-orange-500">
+                <PackageIcon className="h-7 w-7" />
+              </div>
 
               <h3 className="mt-4 font-bold text-gray-800">
                 No orders yet
@@ -519,7 +531,9 @@ export default function AdminDashboard() {
             href="/admin/products"
             className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
           >
-            <div className="text-3xl">📦</div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <PackageIcon className="h-6 w-6" />
+            </div>
 
             <h3 className="mt-4 text-lg font-bold text-gray-900">
               Manage Products
@@ -538,7 +552,9 @@ export default function AdminDashboard() {
             href="/admin/orders"
             className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
           >
-            <div className="text-3xl">🛍️</div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
+              <BagIcon className="h-6 w-6" />
+            </div>
 
             <h3 className="mt-4 text-lg font-bold text-gray-900">
               Manage Orders
@@ -557,7 +573,9 @@ export default function AdminDashboard() {
             href="/admin/reports"
             className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
           >
-            <div className="text-3xl">📊</div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+              <ChartIcon className="h-6 w-6" />
+            </div>
 
             <h3 className="mt-4 text-lg font-bold text-gray-900">
               Revenue Reports

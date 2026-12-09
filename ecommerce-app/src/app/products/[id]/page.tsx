@@ -7,10 +7,11 @@ import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Product } from "@/lib/data/products";
+import { getProductImage, Product } from "@/lib/data/products";
 import { ReviewFormValues, reviewSchema } from "@/lib/validations";
 import AddToCartButton from "@/components/AddToCartButton";
 import WishlistButton from "@/components/WishlistButton";
+import { ChatIcon } from "@/components/Icons";
 
 type ProductWithStock = Product & {
   stock?: number;
@@ -249,9 +250,13 @@ function ProductDetailsContent() {
 
         <div className="mt-8 grid gap-12 rounded-3xl bg-white p-8 shadow-sm md:grid-cols-2">
           <div
-            className={`flex min-h-[400px] items-center justify-center rounded-2xl ${product.color}`}
+            className={`h-[400px] overflow-hidden rounded-2xl ${product.color}`}
           >
-            <span className="text-[150px]">{product.emoji}</span>
+            <img
+              src={getProductImage(product)}
+              alt={product.name}
+              className="h-full w-full object-cover"
+            />
           </div>
 
           <div className="flex flex-col justify-center">
@@ -490,7 +495,9 @@ function ProductDetailsContent() {
                     </p>
                   ) : reviews.length === 0 ? (
                     <div className="py-12 text-center">
-                      <p className="text-5xl">💬</p>
+                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-orange-500">
+                        <ChatIcon className="h-7 w-7" />
+                      </div>
 
                       <h4 className="mt-4 text-lg font-bold text-gray-900">
                         No Reviews Yet
@@ -579,11 +586,13 @@ function ProductDetailsContent() {
                   className="overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
                 >
                   <div
-                    className={`flex h-48 items-center justify-center ${relatedProduct.color}`}
+                    className={`h-48 overflow-hidden ${relatedProduct.color}`}
                   >
-                    <span className="text-7xl">
-                      {relatedProduct.emoji}
-                    </span>
+                    <img
+                      src={getProductImage(relatedProduct)}
+                      alt={relatedProduct.name}
+                      className="h-full w-full object-cover"
+                    />
                   </div>
 
                   <div className="p-5">

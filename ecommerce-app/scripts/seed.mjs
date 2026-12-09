@@ -75,7 +75,7 @@ const productSchema = new mongoose.Schema(
     oldPrice: { type: Number, required: true, min: 0 },
     rating: { type: Number, default: 0, min: 0, max: 5 },
     stock: { type: Number, required: true, default: 0, min: 0 },
-    emoji: { type: String, default: "📦" },
+    image: { type: String, default: "/images/products/headphones.jpg" },
     color: { type: String, default: "bg-gray-100" },
     description: { type: String, required: true },
     isActive: { type: Boolean, default: true },
@@ -96,7 +96,7 @@ const sampleProducts = [
     oldPrice: 2999,
     rating: 4.8,
     stock: 15,
-    emoji: "🎧",
+    image: "/images/products/headphones.jpg",
     color: "bg-blue-50",
     description: "Enjoy high-quality sound with comfortable wireless headphones.",
     isActive: true,
@@ -109,7 +109,7 @@ const sampleProducts = [
     oldPrice: 3499,
     rating: 4.6,
     stock: 12,
-    emoji: "👟",
+    image: "/images/products/sneakers.jpg",
     color: "bg-orange-50",
     description: "Comfortable and stylish sneakers for everyday use.",
     isActive: true,
@@ -122,7 +122,7 @@ const sampleProducts = [
     oldPrice: 2499,
     rating: 4.7,
     stock: 4,
-    emoji: "⌚",
+    image: "/images/products/smartwatch.jpg",
     color: "bg-purple-50",
     description: "Track your daily activity with this stylish smart watch.",
     isActive: true,
@@ -135,7 +135,7 @@ const sampleProducts = [
     oldPrice: 1999,
     rating: 4.5,
     stock: 10,
-    emoji: "🎒",
+    image: "/images/products/backpack.jpg",
     color: "bg-green-50",
     description: "A spacious backpack for travel, college, and daily use.",
     isActive: true,
@@ -148,7 +148,7 @@ const sampleProducts = [
     oldPrice: 899,
     rating: 4.4,
     stock: 20,
-    emoji: "👕",
+    image: "/images/products/tshirt.jpg",
     color: "bg-pink-50",
     description: "A comfortable everyday T-shirt with a classic design.",
     isActive: true,
@@ -161,7 +161,7 @@ const sampleProducts = [
     oldPrice: 1299,
     rating: 4.5,
     stock: 5,
-    emoji: "💡",
+    image: "/images/products/desklamp.jpg",
     color: "bg-yellow-50",
     description: "A modern desk lamp for your workspace.",
     isActive: true,
@@ -174,7 +174,7 @@ const sampleProducts = [
     oldPrice: 1099,
     rating: 4.6,
     stock: 8,
-    emoji: "⚽",
+    image: "/images/products/football.jpg",
     color: "bg-emerald-50",
     description: "A durable football for practice and recreational games.",
     isActive: true,
@@ -187,7 +187,7 @@ const sampleProducts = [
     oldPrice: 1499,
     rating: 4.3,
     stock: 3,
-    emoji: "🕶️",
+    image: "/images/products/sunglasses.jpg",
     color: "bg-gray-100",
     description: "Complete your look with these stylish sunglasses.",
     isActive: true,
@@ -199,9 +199,10 @@ async function seed() {
     await mongoose.connect(MONGODB_URI);
 
     for (const item of sampleProducts) {
+      const { image, ...rest } = item;
       await Product.updateOne(
         { id: item.id },
-        { $setOnInsert: item },
+        { $setOnInsert: rest, $set: { image } },
         { upsert: true }
       );
     }

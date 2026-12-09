@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { getProductImage } from "@/lib/data/products";
 import { ProductFormValues, productSchema } from "@/lib/validations";
+import { PackageIcon } from "@/components/Icons";
 
 interface Product {
   _id: string;
@@ -15,7 +17,7 @@ interface Product {
   oldPrice: number;
   rating: number;
   stock?: number;
-  emoji: string;
+  image?: string;
   color: string;
   description: string;
   isActive?: boolean;
@@ -29,7 +31,7 @@ const emptyForm: ProductFormValues = {
   oldPrice: 0,
   rating: 4.5,
   stock: 10,
-  emoji: "📦",
+  image: "/images/products/headphones.jpg",
   color: "bg-orange-50",
   description: "",
 };
@@ -93,7 +95,7 @@ export default function AdminProductsPage() {
       oldPrice: product.oldPrice,
       rating: product.rating,
       stock: product.stock ?? 0,
-      emoji: product.emoji,
+      image: getProductImage(product),
       color: product.color,
       description: product.description,
     });
@@ -412,16 +414,16 @@ export default function AdminProductsPage() {
 
               <div>
                 <label className="text-sm font-semibold text-gray-700">
-                  Emoji
+                  Product Image Path / URL
                 </label>
                 <input
-                  {...register("emoji")}
+                  {...register("image")}
                   className={inputClass}
-                  placeholder="🎧"
+                  placeholder="/images/products/headphones.jpg"
                 />
-                {errors.emoji && (
+                {errors.image && (
                   <p className="mt-1 text-xs font-medium text-red-600">
-                    {errors.emoji.message}
+                    {errors.image.message}
                   </p>
                 )}
               </div>
@@ -510,7 +512,9 @@ export default function AdminProductsPage() {
             </div>
           ) : products.length === 0 ? (
             <div className="p-12 text-center">
-              <div className="text-5xl">📦</div>
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-orange-500">
+                <PackageIcon className="h-7 w-7" />
+              </div>
               <h3 className="mt-4 font-bold text-gray-800">
                 No products found
               </h3>
@@ -542,9 +546,13 @@ export default function AdminProductsPage() {
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <div
-                              className={`flex h-12 w-12 items-center justify-center rounded-xl text-2xl ${product.color}`}
+                              className={`h-12 w-12 overflow-hidden rounded-xl ${product.color}`}
                             >
-                              {product.emoji}
+                              <img
+                                src={getProductImage(product)}
+                                alt={product.name}
+                                className="h-full w-full object-cover"
+                              />
                             </div>
 
                             <div>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { PackageIcon } from "@/components/Icons";
 
 type OrderItem = {
   name: string;
@@ -48,11 +49,25 @@ type CustomerOrder = {
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
+function checkReturnEligible(order: CustomerOrder | null) {
+  if (!order || order.orderStatus !== "Delivered") {
+    return false;
+  }
+
+  const returnReferenceDate =
+    order.deliveredAt || order.updatedAt || order.createdAt;
+
+  return (
+    Date.now() - new Date(returnReferenceDate).getTime() <= SEVEN_DAYS_MS
+  );
+}
+
 export default function OrderDetailsPage() {
   const params = useParams<{ orderNumber: string }>();
 
   const [order, setOrder] = useState<CustomerOrder | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [canReturnWithinWindow, setCanReturnWithinWindow] = useState(false);
+  const [loading, setLoading] = useState(Boolean(params.orderNumber));
   const [error, setError] = useState("");
 
   const [reason, setReason] = useState("");
@@ -63,7 +78,6 @@ export default function OrderDetailsPage() {
 
   useEffect(() => {
     if (!params.orderNumber) {
-      setLoading(false);
       return;
     }
 
@@ -83,6 +97,7 @@ export default function OrderDetailsPage() {
         }
 
         setOrder(data.order);
+        setCanReturnWithinWindow(checkReturnEligible(data.order));
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "Something went wrong."
@@ -326,6 +341,7 @@ export default function OrderDetailsPage() {
       }
 
       setOrder(data.order);
+      setCanReturnWithinWindow(checkReturnEligible(data.order));
       setReason("");
       setActionMessage(data.message);
     } catch (err) {
@@ -351,7 +367,9 @@ export default function OrderDetailsPage() {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4">
         <div className="rounded-2xl bg-white p-10 text-center shadow-sm">
-          <p className="text-5xl">📦</p>
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-orange-500">
+            <PackageIcon className="h-7 w-7" />
+          </div>
           <h1 className="mt-5 text-2xl font-bold text-gray-900">
             Order Not Found
           </h1>
@@ -368,12 +386,6 @@ export default function OrderDetailsPage() {
       </main>
     );
   }
-
-  const returnReferenceDate =
-    order.deliveredAt || order.updatedAt || order.createdAt;
-  const canReturnWithinWindow =
-    order.orderStatus === "Delivered" &&
-    Date.now() - new Date(returnReferenceDate).getTime() <= SEVEN_DAYS_MS;
 
   const canCancel = ["Placed", "Processing"].includes(order.orderStatus);
 

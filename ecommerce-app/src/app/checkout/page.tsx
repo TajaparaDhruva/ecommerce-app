@@ -6,8 +6,16 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { getProductImage } from "@/lib/data/products";
 import { useCartStore } from "@/store/cartStore";
 import { CheckoutFormValues, checkoutSchema } from "@/lib/validations";
+import {
+  CartIcon,
+  CreditCardIcon,
+  MapPinIcon,
+  TruckIcon,
+  UserIcon,
+} from "@/components/Icons";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -116,7 +124,9 @@ export default function CheckoutPage() {
   if (items.length === 0) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gray-50">
-        <span className="text-6xl">🛒</span>
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-50 text-orange-500">
+          <CartIcon className="h-8 w-8" />
+        </div>
         <h1 className="text-2xl font-bold text-gray-900">
           Your cart is empty
         </h1>
@@ -158,8 +168,8 @@ export default function CheckoutPage() {
           >
             <section>
               <div className="mb-6 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-lg">
-                  👤
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-500">
+                  <UserIcon className="h-5 w-5" />
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-gray-900">
@@ -220,8 +230,8 @@ export default function CheckoutPage() {
 
             <section>
               <div className="mb-6 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-lg">
-                  📍
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-500">
+                  <MapPinIcon className="h-5 w-5" />
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-gray-900">
@@ -293,8 +303,8 @@ export default function CheckoutPage() {
 
             <section>
               <div className="mb-5 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-lg">
-                  💳
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-500">
+                  <CreditCardIcon className="h-5 w-5" />
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-gray-900">
@@ -367,9 +377,13 @@ export default function CheckoutPage() {
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <div
-                      className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-2xl ${item.color}`}
+                      className={`h-14 w-14 shrink-0 overflow-hidden rounded-xl ${item.color}`}
                     >
-                      {item.emoji}
+                      <img
+                        src={getProductImage(item)}
+                        alt={item.name}
+                        className="h-full w-full object-cover"
+                      />
                     </div>
 
                     <div className="min-w-0">
@@ -419,8 +433,9 @@ export default function CheckoutPage() {
             </div>
 
             <div className="mt-6 rounded-xl bg-gray-50 p-4">
-              <p className="text-sm font-semibold text-gray-800">
-                🚚 Free Shipping
+              <p className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+                <TruckIcon className="h-4 w-4 text-orange-500" />
+                <span>Free Shipping</span>
               </p>
               <p className="mt-1 text-xs text-gray-500">
                 No additional delivery charges.

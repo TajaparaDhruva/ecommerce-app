@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import LogoutButton from "@/components/LogoutButton";
+import { CartIcon, HeartIcon } from "@/components/Icons";
 
 export default function Navbar() {
   const { data: session, status } = useSession();
@@ -32,16 +33,18 @@ export default function Navbar() {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href="/wishlist"
-            className="rounded-full border px-4 py-2 text-sm hover:bg-gray-50"
+            className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm hover:bg-gray-50"
           >
-            ♡ Wishlist
+            <HeartIcon className="h-4 w-4 text-gray-700" />
+            <span>Wishlist</span>
           </Link>
 
           <Link
             href="/cart"
-            className="rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+            className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
           >
-            🛒 Cart
+            <CartIcon className="h-4 w-4" />
+            <span>Cart</span>
           </Link>
 
           {status === "loading" ? (

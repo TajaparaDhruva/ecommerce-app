@@ -3,7 +3,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Product } from "@/lib/data/products";
+import { getProductImage, Product } from "@/lib/data/products";
+import { PackageIcon, SearchIcon } from "@/components/Icons";
 
 interface ProductWithStock extends Product {
   stock?: number;
@@ -169,7 +170,9 @@ export default function ProductsPage() {
 
         {products.length === 0 ? (
           <div className="rounded-2xl bg-white p-12 text-center shadow-sm">
-            <p className="text-5xl">📦</p>
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-orange-500">
+              <PackageIcon className="h-7 w-7" />
+            </div>
 
             <h2 className="mt-4 text-xl font-bold text-gray-900">
               No Products Available
@@ -271,7 +274,9 @@ export default function ProductsPage() {
 
             {filteredProducts.length === 0 ? (
               <div className="rounded-2xl bg-white p-12 text-center shadow-sm">
-                <p className="text-5xl">🔍</p>
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-orange-500">
+                  <SearchIcon className="h-7 w-7" />
+                </div>
 
                 <h2 className="mt-4 text-xl font-bold text-gray-900">
                   No Matching Products
@@ -301,11 +306,13 @@ export default function ProductsPage() {
                         className="overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
                       >
                         <div
-                          className={`relative flex h-56 items-center justify-center ${product.color}`}
+                          className={`relative h-56 overflow-hidden ${product.color}`}
                         >
-                          <span className="text-8xl">
-                            {product.emoji}
-                          </span>
+                          <img
+                            src={getProductImage(product)}
+                            alt={product.name}
+                            className="h-full w-full object-cover"
+                          />
 
                           <span
                             className={`absolute right-3 top-3 rounded-full px-3 py-1.5 text-xs font-bold ${stockStatus.className}`}

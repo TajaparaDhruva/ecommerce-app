@@ -1,5 +1,5 @@
-
 import Link from "next/link";
+import { BanknoteIcon, TruckIcon } from "@/components/Icons";
 
 type OrderSuccessPageProps = {
   searchParams: Promise<{
@@ -42,7 +42,9 @@ export default async function OrderSuccessPage({
 
         <div className="mt-7 rounded-2xl bg-gray-50 p-5 text-left">
           <div className="flex items-center gap-3">
-            <span className="text-2xl">💵</span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-green-100 text-green-700">
+              <BanknoteIcon className="h-5 w-5" />
+            </div>
             <div>
               <p className="font-bold text-gray-900">
                 Cash on Delivery
@@ -56,7 +58,9 @@ export default async function OrderSuccessPage({
           <div className="my-5 border-t border-gray-200" />
 
           <div className="flex items-center gap-3">
-            <span className="text-2xl">🚚</span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600">
+              <TruckIcon className="h-5 w-5" />
+            </div>
             <div>
               <p className="font-bold text-gray-900">
                 Order Processing

@@ -1,8 +1,8 @@
-
 "use client";
 
 import { Product } from "@/lib/data/products";
 import { useWishlistStore } from "@/store/wishlistStore";
+import { HeartIcon } from "@/components/Icons";
 
 type Props = {
   product: Product;
@@ -30,9 +30,13 @@ export default function WishlistButton({ product }: Props) {
           ? removeFromWishlist(product.id)
           : addToWishlist(product)
       }
-      className="rounded-xl border border-gray-300 px-6 py-4 font-semibold transition hover:bg-gray-100"
+      className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 px-6 py-4 font-semibold transition hover:bg-gray-100"
     >
-      {saved ? "❤️ Remove from Wishlist" : "♡ Add to Wishlist"}
+      <HeartIcon
+        filled={saved}
+        className={`h-5 w-5 ${saved ? "text-red-500" : "text-gray-700"}`}
+      />
+      <span>{saved ? "Remove from Wishlist" : "Add to Wishlist"}</span>
     </button>
   );
 }

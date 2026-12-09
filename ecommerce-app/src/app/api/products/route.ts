@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
       oldPrice,
       rating,
       stock = 0,
-      emoji,
+      image = "/images/products/headphones.jpg",
       color,
       description,
     } = body;
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
       oldPrice,
       rating,
       stock,
-      emoji,
+      image,
       color,
       description,
       isActive: true,

@@ -39,9 +39,9 @@ const productSchema = new Schema(
       default: 0,
       min: 0,
     },
-    emoji: {
+    image: {
       type: String,
-      default: "📦",
+      default: "/images/products/headphones.jpg",
     },
     color: {
       type: String,

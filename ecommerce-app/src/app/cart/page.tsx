@@ -2,7 +2,9 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { getProductImage } from "@/lib/data/products";
 import { useCartStore } from "@/store/cartStore";
+import { CartIcon } from "@/components/Icons";
 
 export default function CartPage() {
   const items = useCartStore((state) => state.items);
@@ -48,7 +50,9 @@ export default function CartPage() {
 
         {items.length === 0 ? (
           <div className="mt-10 rounded-2xl bg-white p-12 text-center shadow-sm">
-            <p className="text-6xl">🛒</p>
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-orange-50 text-orange-500">
+              <CartIcon className="h-8 w-8" />
+            </div>
 
             <h2 className="mt-5 text-2xl font-bold">Your Cart is Empty</h2>
 
@@ -72,9 +76,13 @@ export default function CartPage() {
                   className="flex flex-col gap-5 rounded-2xl bg-white p-5 shadow-sm sm:flex-row sm:items-center"
                 >
                   <div
-                    className={`flex h-32 w-full items-center justify-center rounded-xl sm:w-32 ${item.color}`}
+                    className={`h-32 w-full overflow-hidden rounded-xl sm:w-32 ${item.color}`}
                   >
-                    <span className="text-6xl">{item.emoji}</span>
+                    <img
+                      src={getProductImage(item)}
+                      alt={item.name}
+                      className="h-full w-full object-cover"
+                    />
                   </div>
 
                   <div className="flex-1">
