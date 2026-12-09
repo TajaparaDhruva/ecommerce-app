@@ -1,14 +1,18 @@
 "use client";
 
 import { signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { useCartStore } from "@/store/cartStore";
 
 export default function LogoutButton() {
+  const router = useRouter();
   const resetLocalCart = useCartStore((state) => state.resetLocalCart);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     resetLocalCart();
-    signOut({ callbackUrl: "/" });
+    await signOut({ redirect: false });
+    router.push("/");
+    router.refresh();
   };
 
   return (
