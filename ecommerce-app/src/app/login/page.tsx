@@ -42,7 +42,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push(result.url || "/");
+      router.push("/");
       router.refresh();
     } catch {
       setServerError("Something went wrong. Please try again.");
